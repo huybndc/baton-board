@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@font-face {
+  font-family: "Geist Variable";
+  src: url("/fonts/geist-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* Token theo docs/DESIGN.md. Không viết mã hex rời trong component. */
+:root {
+  --bt-bg: #1f1f1f;
+  --bt-chrome: #181818;
+  --bt-editor: #1f1f1f;
+  --bt-term: #0f0f0f;
+  --bt-raised: #252526;
+  --bt-hover: #2a2d2e;
+  --bt-line: #2b2b2b;
+  --bt-line2: #3c3c3c;
+  --bt-ink: #d4d4d4;
+  --bt-ink2: #e8e8e8;
+  --bt-mute: #9d9d9d;
+  --bt-mute2: #6e6e6e;
+  --bt-accent: #0078d4;
+  --bt-run: #4daafc;
+  --bt-ok: #4ec9b0;
+  --bt-warn: #e2b93d;
+  --bt-err: #f14c4c;
+  --bt-quota: #a78bfa;
+  --bt-agent-tile: #24262b;
+  --bt-brand-ink: #16181d;
+  --bt-font-ui: "Geist Variable", system-ui, sans-serif;
+  --bt-font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Terminal nền tối */
+  --term-size: 14px;
+  --term-bg: #16181d;
+  --term-fg: #c9d1d9;
+  --term-sel: rgba(121, 192, 255, 0.28);
+  --term-ansi-0: #21262d;
+  --term-ansi-1: #f47067;
+  --term-ansi-2: #8ddb8c;
+  --term-ansi-3: #e3c882;
+  --term-ansi-4: #79c0ff;
+  --term-ansi-5: #d2a8ff;
+  --term-ansi-6: #76e3ea;
+  --term-ansi-7: #c9d1d9;
+  --term-ansi-8: #768390;
+  --term-ansi-9: #ff938a;
+  --term-ansi-10: #a5e8a4;
+  --term-ansi-11: #f2d996;
+  --term-ansi-12: #96d0ff;
+  --term-ansi-13: #e2c5ff;
+  --term-ansi-14: #96f0f5;
+  --term-ansi-15: #f0f6fc;
+}
+
+@theme inline {
+  --color-bt-bg: var(--bt-bg);
+  --color-bt-chrome: var(--bt-chrome);
+  --color-bt-editor: var(--bt-editor);
+  --color-bt-term: var(--bt-term);
+  --color-bt-raised: var(--bt-raised);
+  --color-bt-hover: var(--bt-hover);
+  --color-bt-line: var(--bt-line);
+  --color-bt-line2: var(--bt-line2);
+  --color-bt-ink: var(--bt-ink);
+  --color-bt-ink2: var(--bt-ink2);
+  --color-bt-mute: var(--bt-mute);
+  --color-bt-mute2: var(--bt-mute2);
+  --color-bt-accent: var(--bt-accent);
+  --color-bt-run: var(--bt-run);
+  --color-bt-ok: var(--bt-ok);
+  --color-bt-warn: var(--bt-warn);
+  --color-bt-err: var(--bt-err);
+  --color-bt-quota: var(--bt-quota);
+  --color-bt-tile: var(--bt-agent-tile);
+  --font-sans: var(--bt-font-ui);
+  --font-mono: var(--bt-font-mono);
+}
+
+/* Không `inline`: để media query dưới đây đổi được giá trị trên điện thoại */
+@theme {
+  --text-bt-xs: 11px;
+  --text-bt-xs--line-height: 16px;
+  --text-bt-sm: 12px;
+  --text-bt-sm--line-height: 16px;
+  --text-bt-md: 13px;
+  --text-bt-md--line-height: 20px;
+  --text-bt-lg: 15px;
+  --text-bt-lg--line-height: 20px;
+  --text-bt-xl: 20px;
+  --text-bt-xl--line-height: 28px;
+  --text-bt-2xl: 28px;
+  --text-bt-2xl--line-height: 36px;
+}
+
+/* Điện thoại tăng một bậc: phụ 13, chính 15, tiêu đề màn 17 */
+@media (max-width: 767px) {
+  :root {
+    --text-bt-sm: 13px;
+    --text-bt-sm--line-height: 20px;
+    --text-bt-md: 15px;
+    --text-bt-md--line-height: 24px;
+    --text-bt-lg: 17px;
+    --text-bt-lg--line-height: 24px;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bt-bg);
+  color: var(--bt-ink);
+  font-family: var(--bt-font-ui);
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 1px solid var(--bt-accent);
+  outline-offset: 1px;
+}
+
+.term-surface {
+  background-color: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--bt-font-mono);
+  font-size: var(--term-size);
+  line-height: 1.48;
+  font-variant-ligatures: none;
+}
+
+.term-surface ::selection {
+  background: var(--term-sel);
+}
+
+.term-opt-picked {
+  background-color: rgba(0, 120, 212, 0.28);
+  color: var(--bt-ink2);
+  font-weight: 600;
+}
+
+@keyframes bt-pulse-run {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes bt-pulse-warn {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 3px rgba(226, 185, 61, 0.3);
+  }
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 0 5px rgba(226, 185, 61, 0.08);
+  }
+}
+
+.bt-dot-running {
+  background-color: var(--bt-run);
+  box-shadow: 0 0 0 3px rgba(77, 170, 252, 0.22);
+  animation: bt-pulse-run 1.8s ease-in-out infinite;
+}
+
+/* Turn over, commands still running: a hollow dot with a ring going out. */
+.bt-dot-background {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--k-info);
+}
+
+.bt-dot-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--k-info);
+  border-radius: 50%;
+  animation: bt-ring-background 1.6s ease-out infinite;
+}
+
+@keyframes bt-ring-background {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+.bt-dot-review {
+  background-color: var(--bt-warn);
+  box-shadow: 0 0 0 3px rgba(226, 185, 61, 0.26);
+  animation: bt-pulse-warn 1.2s ease-in-out infinite;
+}
+
+.bt-dot-quota {
+  background-color: var(--bt-quota);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-dot-running,
+  .bt-dot-review {
+    animation: none;
+  }
+
+  .bt-dot-background::after {
+    display: none;
+  }
+}

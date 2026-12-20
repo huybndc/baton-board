@@ -1,0 +1,93 @@
+{
+  "type": "chat",
+  "ready": ".ln-mail-preview",
+  "setup": [
+    { "action": "click", "selector": ".ln-mail-preview:has-text('Baton - Điều phối')" },
+    { "action": "wait", "selector": ".ln-head-reply" }
+  ],
+  "groups": {
+    "history": {
+      "cases": [{
+        "name": "Đổi nhóm và khôi phục bằng lịch sử",
+        "steps": [{
+          "action": "history", "hash": false, "probe": "url",
+          "transition": [{ "action": "click", "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')" }]
+        }]
+      }]
+    },
+    "hover": {
+      "cases": [{
+        "name": "Thẻ nhóm phản hồi rê chuột",
+        "steps": [{
+          "action": "hover", "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')",
+          "probe": { "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')", "css": "background-color" }
+        }]
+      }]
+    },
+    "focus": {
+      "cases": [{
+        "name": "Focus từ ô nhắn sang gửi",
+        "steps": [
+          { "action": "fill", "selector": ".ln-mail-compose textarea", "value": "Nháp kiểm focus" },
+          { "action": "focus", "start": ".ln-mail-compose textarea", "order": [".ln-mail-compose button[type=submit]"] }
+        ]
+      }]
+    },
+    "activate": {
+      "cases": [{
+        "name": "Enter chọn nhóm bằng bàn phím",
+        "steps": [{
+          "action": "activate", "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')", "key": "Enter",
+          "probe": { "selector": ".ln-mail-thread", "attr": "aria-label" }
+        }]
+      }, {
+        "name": "Space chọn nhóm bằng bàn phím",
+        "steps": [{
+          "action": "activate", "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')", "key": "Space",
+          "probe": { "selector": ".ln-mail-thread", "attr": "aria-label" }
+        }]
+      }]
+    },
+    "narrow": {
+      "cases": [{
+        "name": "Cửa sổ hẹp giữ ô nhập và đính ảnh",
+        "steps": [
+          { "action": "narrow", "viewport": { "width": 780, "height": 720 } },
+          { "action": "click", "selector": ".ln-mail-compose textarea" },
+          {
+          "action": "narrow", "viewport": { "width": 780, "height": 720 },
+          "controls": [".ln-mail-compose textarea", ".ln-mail-compose .ch-attach", ".ln-mail-compose button[type=submit]"]
+        }]
+      }]
+    },
+    "selection": {
+      "cases": [{
+        "name": "Chọn và sao chép lời nhạc trưởng",
+        "steps": [{ "action": "selection", "selector": ".ln-head-reply li:first-child" }]
+      }]
+    },
+    "restore": {
+      "cases": [{
+        "name": "Reload và Back giữ đúng nhóm đang đọc",
+        "steps": [{
+          "action": "restore",
+          "probes": [{ "selector": ".ln-mail-thread", "attr": "aria-label" }],
+          "away": [{ "action": "click", "selector": ".ln-mail-preview:has-text('Alpha - Đầu não')" }]
+        }]
+      }]
+    },
+    "zoom": { "na": "Hội thoại chữ, không có canvas hoặc ảnh phóng trong phần đổi." },
+    "pan": { "na": "Không có camera hay thao tác kéo mới." },
+    "shortcuts": { "na": "Không thêm phím tắt; Space và focus được kiểm riêng." },
+    "breadcrumbs": { "na": "Tab Nhạc trưởng không có breadcrumb." },
+    "scroll": { "na": "Cặp hỏi đáp bản duyệt vừa vùng đọc; browser test riêng kiểm cuộn câu trả lời 25 dòng và câu hỏi kế hoạch đang chờ." },
+    "touch": { "na": "Việc desktop, không đổi thao tác chạm." },
+    "context-menu": { "na": "Giữ menu chọn chữ gốc, không thêm menu chuột phải." },
+    "dedupe": { "na": "Phần đổi chỉ đọc transcript và trạng thái, không sửa luồng gửi." },
+    "states": { "na": "Browser test riêng kiểm transcript rỗng và phân trang; không có API ghi thật." },
+    "attachments": { "na": "Giữ nút và cách render ảnh sẵn có, browser test xác nhận nút vẫn hiện; không đổi upload." },
+    "input-ime": { "na": "Không đổi handler nhập; browser test kiểm giữ nháp tiếng Việt và Hàn khi đổi nhóm." },
+    "touch-advanced": { "na": "Không yêu cầu iOS hoặc cử chỉ nâng cao." },
+    "reduced-motion": { "na": "Không thêm animation hoặc chuyển động." }
+  }
+}

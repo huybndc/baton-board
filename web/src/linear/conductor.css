@@ -1,0 +1,65 @@
+/* Conductor chip in the sidebar and the "Chờ bạn nhận" card (mockup Bản 1, 5-12). */
+.ln-cchip { flex: none; margin-bottom: 4px; border: 1px solid var(--ln-line-2); border-radius: var(--ln-r); background: var(--ln-surface); }
+.ln-cchip-head { display: flex; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--ln-r); background: transparent; color: var(--ln-ink); text-align: left; cursor: pointer; }
+.ln-cchip-head:hover, .ln-cchip-done:hover { background: var(--ln-hover); }
+.ln-cchip-chev { width: 10px; color: var(--ln-mute); font-size: 11px; line-height: 18px; }
+.ln-cchip-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.ln-cchip-name { overflow: hidden; color: var(--ln-ink-hi); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ln-cchip-sub { color: var(--ln-mute); font-size: 11px; }
+.ln-cchip-sub b { color: var(--ln-warn); font-weight: 600; }
+.ln-cchip-kids { display: flex; flex-direction: column; padding: 4px 4px 4px 8px; border-top: 1px solid var(--ln-line); }
+.ln-cchip-kids .ln-side-sess { padding: 3px 6px; }
+.ln-cchip-kids .ln-side-repo { display: none; }
+.ln-cchip-done { display: flex; justify-content: space-between; padding: 3px 6px 3px 20px; border: 0; border-radius: var(--ln-r-sm); background: transparent; color: var(--ln-mute); font-size: 11px; cursor: pointer; }
+.ln-cchip-loose { padding: 6px 8px 2px; color: var(--ln-mute); font-size: 11px; }
+
+.ln-accept { flex: none; border: 1px solid var(--ln-warn); border-radius: var(--ln-r); background: var(--ln-surface); font-size: 12px; }
+.ln-accept header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.ln-accept header div { flex: 1; min-width: 0; }
+.ln-accept h2 { margin: 0; color: var(--ln-ink-hi); font-size: 15px; }
+.ln-accept header span { color: var(--ln-mute); }
+.ln-accept table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ln-accept th, .ln-accept td { padding: 6px 16px; border-top: 1px solid var(--ln-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.ln-accept th { color: var(--ln-mute); font-weight: 600; }
+.ln-accept th:first-child { width: 28%; }
+.ln-accept th:nth-child(2) { width: min(28%, 160px); }
+.ln-accept .clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ln-accept td.ok { color: var(--ln-good); font-weight: 600; }
+.ln-accept td.no { color: var(--ln-bad); font-weight: 600; }
+.ln-accept footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--ln-line); color: var(--ln-mute); }
+.ln-accept footer ul { margin: 0; padding: 0; list-style: none; }
+.ln-accept footer button { flex: none; border: 0; background: transparent; color: var(--ln-accent); cursor: pointer; }
+.ln-accept-back { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 0 16px 12px; }
+.ln-accept-back textarea { flex: 1; min-width: 240px; padding: 6px 8px; }
+.ln-accept-back p { width: 100%; margin: 0; color: var(--ln-mute); }
+.ln-accept-err { margin: 0; padding: 0 16px 8px; color: var(--ln-bad); }
+.ln-reports { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; column-gap: 16px; border: 1px solid var(--ln-line); border-radius: var(--ln-r); background: var(--ln-surface); padding: 4px 12px; }
+.ln-reports h2 { font-size: 13px; line-height: 32px; font-weight: 600; }
+.ln-reports h2 small, .ln-report-row small { color: var(--ln-mute); font-size: 12px; }
+.ln-reports > div { min-width: 0; max-height: 40vh; overflow-y: auto; }
+.ln-report-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; text-align: left; border-bottom: 1px solid var(--ln-line); }
+.ln-report-row b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln-report-row:hover { background: var(--ln-surface-2); }
+.ln-report-row:focus-visible { outline: 2px solid var(--ln-accent); outline-offset: -2px; }
+.ln-report-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 12px; }
+.ln-reports .ln-accept { border-color: var(--ln-line); }
+
+.ln-report-actions .ln-btn:disabled { opacity: 1; background: var(--ln-bg); color: var(--ln-mute); border: 1px dashed var(--ln-line-2); cursor: not-allowed; }
+
+/* Bản 2: 2-column decision box for incomplete reports */
+.ln-dec-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.9fr); gap: 16px; padding: 12px 16px; }
+.ln-dec-left { display: flex; flex-direction: column; gap: 8px; padding-right: 12px; border-right: 1px solid var(--ln-line); }
+.ln-dec-right { display: flex; flex-direction: column; gap: 8px; }
+.ln-dec-label { font-size: 12px; font-weight: 600; color: var(--ln-mute); text-transform: uppercase; letter-spacing: 0.04em; }
+.ln-issue-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--ln-ink); font-size: 13px; line-height: 20px; }
+.ln-link-btn { align-self: flex-start; border: 0; background: transparent; color: var(--k-accent-ink); font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 0; }
+.ln-choice-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 8px 12px; border-radius: var(--ln-r-sm); border: 1px solid var(--ln-line-2); background: var(--ln-surface-2); color: var(--ln-ink-hi); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ln-choice-btn:hover:not(:disabled) { border-color: var(--ln-accent); }
+.ln-choice-btn.primary { background: var(--k-accent-deep); border-color: var(--ln-accent); color: #ffffff; }
+.ln-choice-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--ln-mute); }
+.ln-choice-btn.primary small { color: #ffffff; }
+.ln-hist-controls { display: flex; align-items: center; gap: 16px; padding: 6px 0; }
+@media (max-width: 780px) {
+  .ln-dec-cols { grid-template-columns: 1fr; }
+  .ln-dec-left { padding-right: 0; border-right: 0; border-bottom: 1px solid var(--ln-line); padding-bottom: 12px; }
+}

@@ -1,0 +1,148 @@
+.ln-overview .ln-mail-list.home-list { gap:0; width:min(960px,100%); margin-inline:auto; padding:0 32px 32px; container-type:inline-size }
+.home-start { width:100%; margin:32px auto 36px; font-size:12px; line-height:16px }
+.home-start h2 { text-align:center; font:600 20px/28px var(--bt-font-ui); margin:0 0 24px }
+.home-start fieldset { min-width:0 }
+.home-top,.home-target,.home-top>button,.home-submit,.home-submit label,.home-filters,.home-row,.home-reports,.home-state,.home-agent {
+  display:flex; align-items:center; gap:8px; min-width:0
+}
+.home-top { margin-bottom:12px; font-weight:500; gap:16px; flex-wrap:wrap }
+.home-switch { position:relative; isolation:isolate; margin-right:auto; display:grid; grid-template-columns:1fr 1fr; padding:4px; background:var(--k-side); border-radius:12px }
+.home-switch::before { content:""; position:absolute; inset:4px auto 4px 4px; width:calc(50% - 4px); border-radius:8px; background:var(--k-bg); box-shadow:0 2px 6px rgb(0 0 0 / .12); transition:transform .2s ease-out; z-index:-1 }
+.home-switch[data-direct=true]::before { transform:translateX(100%) }
+.home-switch label { cursor:pointer; padding:6px 12px; text-align:center; color:var(--k-mute); position:relative }
+.home-switch input { position:absolute; inset:0; width:100%; height:100%; cursor:pointer; opacity:0 }
+.home-switch label:has(:checked) { color:var(--k-ink); font-weight:600 }
+.home-switch label:has(:focus-visible) { outline:2px solid var(--k-spot); border-radius:8px }
+.home-top>button,.home-target { max-width:min(300px,100%); padding:4px 8px; border-radius:8px; cursor:pointer }
+.home-list select { field-sizing:content; cursor:pointer; min-width:0; text-overflow:ellipsis; max-width:100%; padding:4px; background:var(--k-bg); border-radius:6px }
+.home-top>button:hover,.home-list select:hover,.home-row:hover,.home-menu button:hover,.home-menu label:hover,.home-reports:hover { background:var(--k-hover) }
+.home-menu { margin:auto; padding:12px; width:min(320px,94vw); max-height:70vh; overflow:auto; background:var(--k-bg); color:var(--k-ink); border:1px solid var(--k-line); box-shadow:0 4px 8px rgb(0 0 0 / .16); border-radius:12px; font:400 13px/20px var(--bt-font-ui) }
+.home-menu:popover-open { display:grid; gap:4px }
+.home-menu label,.home-menu button { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; cursor:pointer; justify-content:start }
+.home-menu .ln-input { min-width:0; flex:1 }
+.ln-app .home-start .orca-entry textarea { min-height:68px; padding:4px }
+.ln-app .home-start .orca-entry { border-color:var(--k-line-2); box-shadow:0 2px 12px rgb(0 0 0 / .04) }
+.ln-app .home-start .orca-controls { flex-wrap:wrap }
+.home-start .orca-controls>select { max-width:144px; background:transparent; font-weight:500 }
+.home-start option { background:var(--k-bg); color:var(--k-ink) }
+.home-submit { margin-left:auto }
+.home-start .home-submit button.orca-send { width:auto; border-radius:8px; padding:0 16px; font-weight:600 }
+.home-submit .orca-send svg { width:16px; height:16px }
+.home-start [role=alert] { color:var(--k-bad-ink); margin-top:8px }
+.home-filters { color:var(--k-mute); flex-wrap:wrap; font:500 12px/16px var(--bt-font-ui); padding-bottom:12px; border-bottom:1px solid var(--k-line) }
+.home-filters h2 { margin-right:auto; color:var(--k-ink); font:600 15px/20px var(--bt-font-ui) }
+.home-filters input.ln-input { font:400 12px/16px var(--bt-font-ui); height:32px; width:208px; padding:8px 12px }
+.home-results { display:contents }
+.home-below { display:none }
+.home-results > .ln-card { margin-top:16px }
+.home-row { min-height:48px; padding:0 8px 0 12px; font:400 12px/16px var(--bt-font-ui); color:var(--k-mute) }
+.home-row+.home-row { box-shadow:inset 0 1px var(--k-line) }
+.home-row[data-drop=true] { box-shadow:inset 0 2px var(--k-spot) }
+.home-row button,.home-reports { cursor:pointer }
+.home-row .home-open { display:grid; padding:0; color:inherit; background:transparent; flex:1; min-width:0; align-items:center; text-align:left; gap:12px; grid-template-columns:minmax(0,1fr) 15% 19% 15% 12%; min-height:48px }
+.home-row button:last-child { padding:8px }
+.home-context { display:flex; align-items:center; min-height:48px; padding:0 12px }
+.home-rows [data-kind=head] { background:var(--k-me) }
+.home-rows .home-row[data-kind=head]:hover { background:var(--k-hover) }
+.home-rows [data-kind=head] .home-name { font-weight:600 }
+.home-rows [data-kind=head] .home-role { background:var(--k-selected); color:var(--k-ink) }
+.home-role { font:500 12px/16px var(--bt-font-ui); color:var(--k-mute); margin-left:12px; padding:2px 8px; border-radius:6px; background:var(--k-side); white-space:nowrap }
+.home-guide { position:relative; width:24px; flex:none; height:48px }
+.home-guide.more::before,.home-guide.join::after { content:""; position:absolute; left:4px; border-left:1px solid var(--k-line-2); top:0; height:100% }
+.home-guide.join::after { border-bottom:1px solid var(--k-line-2); border-bottom-left-radius:6px; height:50%; width:14px }
+.home-name { min-width:0 }
+.home-task { display:flex; align-items:center; min-width:0; font:500 13px/20px var(--bt-font-ui); color:var(--k-ink) }
+.home-task svg { display:inline; margin-right:4px }
+.home-state { font-weight:600 }
+.home-state.info { color:var(--k-blue-ink) }
+.home-state.warn,.home-state.quota { color:var(--k-caution) }
+.home-state.bad { color:var(--k-bad-ink) }
+.home-state.good { color:var(--k-good-ink) }
+.home-reports { border-radius:12px; margin:24px 0; background:var(--k-me); padding:16px; min-height:56px }
+.home-reports span:first-of-type { color:var(--k-mute); margin-left:8px; margin-right:auto }
+.home-reports span:last-of-type { font-size:12px; font-weight:500 }
+.home-reports svg:last-child { transform:rotate(-90deg) }
+@media (prefers-reduced-motion:reduce) { .home-switch::before { transition:none } }
+@container (max-width:720px) {
+  .home-start { margin:20px auto 24px }
+  .home-top { gap:8px }
+  .home-row .home-open { grid-template-columns:minmax(0,1fr) 108px 120px }
+  .home-age,.home-dir { display:none }
+  .home-filters h2 { width:100% }
+}
+@container (max-width:520px) {
+  .home-switch { width:100% }
+  .home-switch label { padding-block:12px }
+  .home-top>button,.home-target { max-width:calc(50% - 4px); min-height:44px; padding-inline:0 }
+  .home-start .orca-controls button,.home-start .orca-controls select,.home-start .home-submit button.orca-send { min-height:44px }
+  .home-submit { width:100%; justify-content:space-between; flex-wrap:wrap }
+  .home-row .home-open { grid-template-columns:minmax(0,1fr) 96px 20px; gap:4px }
+  .home-agent { font-size:0; gap:0 }
+  .home-row,.home-context { padding:0 }
+  .home-role { padding-inline:4px; margin-left:4px }
+  .home-filters input.ln-input { width:100% }
+  .home-reports { padding:8px }
+  .home-reports span:first-of-type { display:none }
+  .home-reports strong { margin-right:auto }
+}
+@media (max-width:767px) {
+  .ln-overview .ln-mail-list.home-list { flex:1; min-height:0; padding:0; overflow:hidden }
+  .home-results { display:block; flex:1; overflow:auto; padding:12px }
+  .home-start { order:1; margin:0; padding:8px 12px; background:var(--k-bg); border-top:1px solid var(--k-line);
+    max-height:100%; overflow:auto; overscroll-behavior:contain }
+  .home-start[data-keyboard] { position:fixed; inset:auto 0 var(--work-bottom); z-index:10; max-height:var(--work-height) }
+  .home-start .home-menu { max-height:min(70dvh,var(--work-height,100dvh)); overscroll-behavior:contain }
+  .home-menu :is(label,button,select) { min-height:44px }
+  .home-start h2,.home-above { display:none }
+  .home-below { display:inline }
+  .home-start[data-expanded=false] :is(.home-top,.orca-controls>button,.orca-controls>select) { display:none }
+  .ln-app .home-start .orca-entry {
+    display:grid; grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr) 44px;
+    align-items:center; gap:0 4px; padding:6px
+  }
+  .home-start .orca-entry>:is(.ch-thumbs,.ch-imgerr,textarea) { grid-column:1/-1 }
+  .ln-app .home-start .orca-entry textarea { min-width:0; min-height:44px; padding:8px 4px; line-height:28px }
+  .home-destination { grid-column:1/4; grid-row:5; justify-self:start; max-width:100%; height:44px;
+    display:flex; align-items:center; gap:4px; padding-inline:8px; font-size:14px; position:relative }
+  .home-destination::before { content:""; position:absolute; inset:6px 0; border:1px solid var(--k-line); border-radius:16px }
+  .home-start .home-submit { grid-column:4/-1; grid-row:5; width:auto; justify-self:end }
+  .ln-app .home-start .home-destination:focus-visible { outline:none }
+  .home-destination:focus-visible::before { border:2px solid var(--k-spot) }
+  .home-start .home-submit button.orca-send { min-height:44px }
+  .home-start[data-expanded=true] :is(.home-destination,.home-submit),
+  .home-start:has(textarea:not(:placeholder-shown)) :is(.home-destination,.home-submit) { margin-top:8px }
+  .ln-app .home-start[data-expanded=false] .orca-entry { column-gap:8px; grid-template-columns:minmax(0,auto) minmax(0,1fr) auto }
+  .home-start[data-expanded=false] .home-destination { grid-column:1 }
+  .home-start[data-expanded=false] .home-submit { grid-column:3 }
+  .home-start[data-expanded=false] textarea:placeholder-shown { grid-column:2; grid-row:5 }
+
+  .home-top { margin-bottom:8px }
+  .home-switch label { display:grid; place-items:center; min-height:44px }
+  .home-top>button,.home-target { gap:4px; padding-block:0 }
+  .home-top>button { max-width:50% }
+  .home-top>button svg { flex:none }
+  .home-target { flex:1; max-width:none }
+  .home-target select { width:100% }
+  /* Native iOS selects can stay at 30px when only min-height is set. */
+  .home-list select { height:44px }
+  .home-list select,.home-filters input.ln-input,.home-top>button,.home-start .orca-controls>button {
+    font-size:16px; line-height:20px; min-height:44px
+  }
+  .home-target select,.home-start .orca-controls>select { white-space:nowrap; overflow:hidden }
+
+  .ln-app .home-start .orca-controls { display:contents }
+  .ln-app .home-start .orca-controls>button { gap:4px; padding-inline:0; min-width:44px }
+  .home-start .orca-controls>select { max-width:100%; padding-inline:4px }
+
+  .home-row>button:last-child { display:grid; place-items:center; min-width:44px; min-height:44px }
+}
+@media (max-width:360px) {
+  .ln-app .home-start .orca-entry { column-gap:0 }
+  .home-start .home-submit button.orca-send { padding-inline:8px }
+  .home-destination { padding-inline:4px }
+  .home-filters { column-gap:4px }
+  .home-filters select { padding-inline:0 }
+}
+@media (max-width:340px) {
+  .home-submit .orca-send svg { display:none }
+}

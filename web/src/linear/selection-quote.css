@@ -1,0 +1,3 @@
+.ln-selection-quote { position: fixed; z-index: 1000; display: flex; gap: 4px; padding: 4px; max-width: calc(100vw - 16px); background: var(--ln-surface); color: var(--ln-ink); border: 1px solid var(--ln-line); border-radius: 6px; }
+.ln-selection-quote .ln-btn { white-space: nowrap; font-size: 12px; height: 24px; border-radius: 6px; }
+.ln-selection-quote [role="alert"] { font-size: 12px; max-width: 240px; }

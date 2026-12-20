@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+.claude/
+.agents/
+*.worktrees/
+*.bak*
+kill-server
+# the queue's run state; queue.json is hand-kept and stays tracked
+queue/*.log
+queue/state.json
+queue/results.md
+.stryker-tmp/
+reports/mutation/

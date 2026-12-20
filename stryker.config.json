@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": { "command": "node --test --test-concurrency=1 core/test/quota-notice.test.ts core/test/status-flicker.test.ts web/test/tokenUsage*.test.ts" },
+  "mutate": ["core/src/screen.ts:56-65", "core/src/screen.ts:134-138", "web/src/lib/tokenUsage.ts"],
+  "concurrency": 1,
+  "coverageAnalysis": "off",
+  "reporters": ["clear-text", "json", "html"],
+  "timeoutMS": 5000
+}

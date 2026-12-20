@@ -1,0 +1,20 @@
+{
+  "name": "baton-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Baton's slim backend: agent sessions over tmux, quota and policy. Node 24 + tmux, no runtime dependencies.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "license": "Apache-2.0"
+}

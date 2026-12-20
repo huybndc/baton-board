@@ -1,0 +1,236 @@
+{
+  "type": "list",
+  "ready": ".ln-reset-row",
+  "settleMs": 350,
+  "timeoutMs": 8000,
+  "groups": {
+    "history": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "zoom": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "pan": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "shortcuts": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "hover": {
+      "cases": [
+        {
+          "name": "Rê chuột vào hạn mức vẫn phản hồi",
+          "steps": [
+            {
+              "action": "hover",
+              "selector": ".ln-side-foot",
+              "probe": {
+                "selector": ".ln-side-foot",
+                "css": "border-top-color"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "breadcrumbs": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "focus": {
+      "cases": [
+        {
+          "name": "Tab tới vùng lịch; Shift Tab quay lại",
+          "steps": [
+            {
+              "action": "focus",
+              "start": ".ln-side-foot",
+              "order": [
+                ".ln-reset-list"
+              ]
+            },
+            {
+              "action": "focus",
+              "reverse": true,
+              "order": [
+                ".ln-side-foot"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "activate": {
+      "cases": [
+        {
+          "name": "Enter mở cài đặt hạn mức",
+          "steps": [
+            {
+              "action": "activate",
+              "selector": ".ln-side-foot",
+              "key": "Enter",
+              "probe": "url"
+            }
+          ]
+        },
+        {
+          "name": "Space mở cài đặt hạn mức",
+          "steps": [
+            {
+              "action": "activate",
+              "selector": ".ln-side-foot",
+              "key": "Space",
+              "probe": "url"
+            }
+          ]
+        }
+      ]
+    },
+    "scroll": {
+      "cases": [
+        {
+          "name": "Lăn để đọc tới Copilot",
+          "steps": [
+            {
+              "action": "scroll",
+              "selector": ".ln-reset-list",
+              "dy": 350
+            },
+            {
+              "action": "expect",
+              "probe": {
+                "selector": ".ln-reset-row:last-child"
+              },
+              "matches": "Copilot"
+            }
+          ]
+        }
+      ]
+    },
+    "narrow": {
+      "cases": [
+        {
+          "name": "780×720 vẫn tới được lịch reset",
+          "steps": [
+            {
+              "action": "narrow",
+              "viewport": {
+                "width": 780,
+                "height": 720
+              },
+              "controls": [
+                ".ln-reset-list",
+                ".ln-side-foot"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "selection": {
+      "cases": [
+        {
+          "name": "Chọn và sao chép lịch reset",
+          "steps": [
+            {
+              "action": "selection",
+              "selector": ".ln-reset-row:first-child > div",
+              "text": "reset"
+            }
+          ]
+        }
+      ]
+    },
+    "touch": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "context-menu": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "dedupe": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "states": {
+      "cases": [
+        {
+          "name": "Tải chậm báo đang đọc",
+          "steps": [
+            {
+              "action": "state",
+              "kind": "loading",
+              "request": "**/api/rate-limits",
+              "status": "[data-testid=\"weekly-resets\"] [role=\"status\"]",
+              "matches": "Đang đọc",
+              "body": "{}",
+              "trigger": [
+                {
+                  "action": "reload"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Mất mạng có thông báo",
+          "steps": [
+            {
+              "action": "state",
+              "kind": "offline",
+              "request": "**",
+              "status": "[data-testid=\"weekly-resets\"] [role=\"status\"]",
+              "matches": "Mất kết nối",
+              "trigger": [
+                {
+                  "action": "key",
+                  "key": "Escape"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Core cũ không có lịch không bịa mốc",
+          "steps": [
+            {
+              "action": "state",
+              "kind": "empty",
+              "request": "**/api/baton/status",
+              "status": "[data-testid=\"weekly-resets\"]",
+              "matches": "chưa có lịch reset",
+              "body": "{\"order\":[],\"agents\":[],\"secretary\":false}",
+              "trigger": [
+                {
+                  "action": "reload"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "restore": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "attachments": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "input-ime": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "touch-advanced": {
+      "na": "Vùng reset chỉ đọc; không có camera, điều hướng riêng, gửi, upload, nhập liệu hay cử chỉ riêng. Kiểm riêng phần đọc/scroll/focus/narrow/selection dưới đây."
+    },
+    "reduced-motion": {
+      "cases": [
+        {
+          "name": "Lịch reset không chuyển động",
+          "steps": [
+            {
+              "action": "reducedMotion",
+              "target": ".ln-weekly-resets"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

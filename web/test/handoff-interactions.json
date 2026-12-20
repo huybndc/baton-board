@@ -1,0 +1,290 @@
+{
+  "type": "list",
+  "ready": ".ln-app",
+  "settleMs": 350,
+  "timeoutMs": 5000,
+  "setup": [
+    {
+      "action": "wait",
+      "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)"
+    }
+  ],
+  "groups": {
+    "zoom": {
+      "na": "Không có canvas phóng được."
+    },
+    "pan": {
+      "na": "Không có camera kéo màn; không sửa kéo đổi thứ tự phiên."
+    },
+    "shortcuts": {
+      "na": "Nhãn không thêm phím tắt; Enter/Space và menu được kiểm riêng."
+    },
+    "breadcrumbs": {
+      "na": "Màn không có breadcrumb."
+    },
+    "dedupe": {
+      "na": "Nhãn bàn giao chỉ đọc, không có thao tác ghi mới. Gửi trùng được kiểm riêng ở browser test."
+    },
+    "states": {
+      "na": "Giữ request khởi tạo và thử offline/empty trong browser test riêng; checker chung không điều khiển được toàn bộ snapshot song song."
+    },
+    "attachments": {
+      "na": "Phần thay đổi không có upload."
+    },
+    "input-ime": {
+      "na": "Ô nhập không sửa; browser test riêng kiểm Việt/Hàn và nháp."
+    },
+    "touch-advanced": {
+      "na": "Không yêu cầu cử chỉ iOS nâng cao cho việc desktop."
+    },
+    "history": {
+      "cases": [
+        {
+          "name": "Mở phiên cũ và browser/Alt/chuột/reload",
+          "steps": [
+            {
+              "action": "history",
+              "probe": "url",
+              "hash": false,
+              "transition": [
+                {
+                  "action": "click",
+                  "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "hover": {
+      "cases": [
+        {
+          "name": "Phiên cũ có phản hồi hover",
+          "steps": [
+            {
+              "action": "hover",
+              "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)",
+              "probe": {
+                "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)",
+                "css": "background-color"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "focus": {
+      "cases": [
+        {
+          "name": "Tab và Shift+Tab",
+          "steps": [
+            {
+              "action": "focus",
+              "start": ".ln-sidebar button[aria-label=\"Theo máy\"]",
+              "order": [
+                ".ln-sidebar button[aria-label=\"Sáng\"]",
+                ".ln-sidebar button[aria-label=\"Tối\"]"
+              ]
+            },
+            {
+              "action": "focus",
+              "start": ".ln-sidebar button[aria-label=\"Tối\"]",
+              "reverse": true,
+              "order": [
+                ".ln-sidebar button[aria-label=\"Sáng\"]",
+                ".ln-sidebar button[aria-label=\"Theo máy\"]"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "activate": {
+      "cases": [
+        {
+          "name": "Enter và Space gập/mở cây",
+          "steps": [
+            {
+              "action": "activate",
+              "selector": ".ln-cchip-head",
+              "key": "Enter",
+              "probe": {
+                "selector": ".ln-cchip-head",
+                "attr": "aria-expanded"
+              }
+            },
+            {
+              "action": "activate",
+              "selector": ".ln-cchip-head",
+              "key": "Space",
+              "probe": {
+                "selector": ".ln-cchip-head",
+                "attr": "aria-expanded"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "scroll": {
+      "cases": [
+        {
+          "name": "Cuộn sidebar tới nhãn đã bàn giao",
+          "steps": [
+            {
+              "action": "scroll",
+              "selector": ".ln-side-sessions",
+              "dy": 400
+            }
+          ],
+          "setup": [
+            {
+              "action": "click",
+              "selector": ".ln-cchip-head"
+            },
+            {
+              "action": "click",
+              "selector": ".ln-cchip-done"
+            }
+          ]
+        }
+      ]
+    },
+    "narrow": {
+      "cases": [
+        {
+          "name": "Cửa sổ 780px",
+          "steps": [
+            {
+              "action": "narrow",
+              "viewport": {
+                "width": 780,
+                "height": 720
+              },
+              "controls": [
+                ".ln-mail-preview",
+                ".ln-mail-folder:first-child"
+              ]
+            },
+            {
+              "action": "expect",
+              "probe": {
+                "selector": ".ln-mail-preview"
+              },
+              "matches": "Bàn giao từ Claude Huy"
+            }
+          ]
+        }
+      ]
+    },
+    "selection": {
+      "cases": [
+        {
+          "name": "Sao chép nguồn bàn giao",
+          "steps": [
+            {
+              "action": "selection",
+              "selector": ".ln-mail-thread header .ln-handoff-note",
+              "text": "Bàn giao từ Claude Huy"
+            }
+          ],
+          "setup": [
+            {
+              "action": "click",
+              "selector": ".ln-mail-preview"
+            },
+            {
+              "action": "wait",
+              "selector": ".ln-mail-thread"
+            }
+          ]
+        }
+      ]
+    },
+    "context-menu": {
+      "cases": [
+        {
+          "name": "Menu chuột phải và Esc",
+          "steps": [
+            {
+              "action": "contextMenu",
+              "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)",
+              "menu": ".ln-ctx-menu"
+            }
+          ]
+        }
+      ]
+    },
+    "restore": {
+      "cases": [
+        {
+          "name": "Giữ cây đang mở sau reload và Back",
+          "steps": [
+            {
+              "action": "restore",
+              "probes": [
+                {
+                  "selector": ".ln-cchip-head",
+                  "attr": "aria-expanded"
+                }
+              ],
+              "away": [
+                {
+                  "action": "click",
+                  "selector": ".ln-sidebar .ln-side-sess:has(.ln-handoff-note)"
+                }
+              ]
+            }
+          ],
+          "setup": [
+            {
+              "action": "click",
+              "selector": ".ln-cchip-head"
+            }
+          ]
+        }
+      ]
+    },
+    "touch": {
+      "cases": [
+        {
+          "name": "Chạm gập/mở cây Chromium touch",
+          "steps": [
+            {
+              "action": "tap",
+              "selector": ".ln-cchip-head",
+              "probe": {
+                "selector": ".ln-cchip-head",
+                "attr": "aria-expanded"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "reduced-motion": {
+      "cases": [
+        {
+          "name": "Nhãn mới không chuyển động khi reduce",
+          "steps": [
+            {
+              "action": "reducedMotion",
+              "target": ".ln-mail-preview .ln-handoff-note",
+              "trigger": [
+                {
+                  "action": "click",
+                  "selector": ".ln-sidebar button[aria-label=\"Tối\"]"
+                }
+              ],
+              "probe": {
+                "selector": ".ln-mail-preview .ln-handoff-note"
+              },
+              "after": "Bàn giao từ Claude Huy"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+Baton
+Copyright 2026 Quang Huy Dao at Chung-Ang University <huybndc@gmail.com>
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or adapts third-party work: MulmoTerminal (MIT), Orca (MIT), Lucide (ISC),
+Geist fonts (SIL OFL 1.1) and others. See THIRD_PARTY_NOTICES.md for each notice.

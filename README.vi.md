@@ -4,11 +4,15 @@
 
 **Bảng điều khiển chạy trên máy để dùng nhiều model[^models] cùng lúc, tự chuyển việc theo hạn mức.** Giao diện hiện chỉ hỗ trợ tiếng Việt[^lang].
 
+![Baton - Chạy nhiều agent code, tự chọn agent còn quota](baton-cover.png)
+
 ## Bối cảnh
 Mỗi tài khoản có hạn mức 5 giờ và hạn mức tuần riêng. Baton làm thay ba bước tốn thời gian hơn cả việc chính:
 - **Chọn agent:** lấy agent còn hạn mức. Agent nào chạm hạn mức thì việc chuyển sang agent kế tiếp.
 - **Mở phiên:** đúng thư mục, tách worktree git riêng khi cần, rồi theo dõi phiên.
 - **Kiểm kết quả:** đối chiếu với danh sách "xong khi" của bạn trước khi báo xong.
+
+![Tổng quan Baton - tự chuyển việc từ Claude Code sang Codex khi chạm ngưỡng](baton-board.png)
 
 ## Tính năng
 - **Một bảng điều khiển nhiều agent:** hộp thoại hoặc terminal đầy đủ cho `claude`, `codex`, `agy` và `copilot`, chạy trong tmux nên đóng tab phiên vẫn còn.

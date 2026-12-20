@@ -4,11 +4,15 @@
 
 **A local board for running several models[^models] side by side, with quota-aware hand-offs.** The interface is in Vietnamese only for now[^lang].
 
+![Baton - Run multiple coding agents with quota-aware hand-offs](baton-cover.png)
+
 ## Background
 Every account has its own 5-hour and weekly quota. Baton does the three steps that take more time than the work itself:
 - **Pick the agent:** take one that still has quota. When an agent hits its limit, the work moves to the next.
 - **Open the session:** in the right folder, in its own git worktree if needed, then keep an eye on it.
 - **Check the result:** against your "done when" list before calling it finished.
+
+![Baton overview - quota hand-off from Claude Code to Codex](baton-board.png)
 
 ## Features
 - **One board for many agents:** chat dialogs or full terminals for `claude`, `codex`, `agy` and `copilot`, all in tmux, so sessions survive a closed tab.

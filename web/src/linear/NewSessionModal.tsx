@@ -386,6 +386,7 @@ export function NewSessionModal({
                         key={chip}
                         type="button"
                         onClick={() => setCwd(chip)}
+                        aria-pressed={on}
                         className={`ln-mono rounded border px-2 py-0.5 text-[11px] transition-colors ${
                           on
                             ? "border-[var(--k-accent)]/60 bg-[var(--k-accent)]/15 text-[var(--k-ink-hi)]"

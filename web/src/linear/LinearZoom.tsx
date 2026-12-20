@@ -768,6 +768,7 @@ export function LinearZoom({ embedded }: { embedded?: string }) {
             {NAV_KEYS.map((k) => (
               <button
                 key={k.key}
+                data-key={k.key}
                 type="button"
                 disabled={sending || !isLive}
                 onClick={() => void submitReply({ key: k.key })}
@@ -781,6 +782,7 @@ export function LinearZoom({ embedded }: { embedded?: string }) {
               disabled={sending || !isLive}
               onClick={() => void submitReply({ key: "Ctrl+C" })}
               className="ln-key-btn"
+              data-key="Ctrl+C"
               style={{ color: "var(--k-bad-ink-3)", borderColor: "rgb(var(--k-bad-rgb)_/_0.45)" }}
             >
               Ctrl+C

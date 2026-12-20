@@ -77,7 +77,7 @@ function Badge({ own, onClick, disabled }: { own: boolean; onClick?: () => void;
       disabled={disabled}
       onClick={onClick}
       title="Bấm để đổi Hạn chế quota / Của tôi"
-      className={`shrink-0 rounded border px-1.5 text-bt-xs font-semibold leading-4 ${own ? "border-bt-line2 text-bt-mute" : "border-bt-warn/60 bg-bt-warn/10 text-bt-warn"}`}
+      className={`shrink-0 rounded border px-1.5 text-bt-xs font-semibold leading-4 ln-account-kind ${own ? "border-bt-line2 text-bt-mute" : "is-quotaLimited border-bt-warn/60 bg-bt-warn/10 text-bt-warn"}`}
     >
       {own ? "Của tôi" : "Hạn chế quota"}
     </button>

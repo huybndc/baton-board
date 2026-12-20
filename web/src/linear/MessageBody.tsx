@@ -13,7 +13,7 @@ export function CopyBtn({ text, label = "Sao chép" }: { text: string; label?: s
     }
   };
   return (
-    <button type="button" onClick={() => void copy()} className="ln-btn sm ghost">
+    <button type="button" onClick={() => void copy()} className="ln-btn sm ghost ln-copy">
       {copied ? "Đã chép" : label}
     </button>
   );

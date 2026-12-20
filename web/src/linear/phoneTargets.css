@@ -1,0 +1,137 @@
+@media (max-width:767px) {
+  /* The button itself receives taps. Paint only the original compact face inside it. */
+  .ln-app, .ln-modal-backdrop { --tap:44px }
+
+  /* Leave the refresh glyph in place and use the free space before Hide. */
+  .mockup-review .mr-to button {
+    flex:0 0 var(--tap);
+    min-width:var(--tap);
+    margin-right:-4px;
+    padding-inline:8px 20px;
+  }
+
+  .ln-app .orca-head .ln-btn,
+  .ln-app .orca-tabs .ln-sw-pill,
+  .ln-app :is(.ch-hdr, .orca-head, .orca-question>header, .orca-result, .orca-tabs,
+    .hs-acts, [data-testid=remote-access] form) button,
+  .ln-app .ln-composer .orca-controls > button,
+  .ln-app :is(.ch-comp .ch-attach, .cp-left .ln-copy, .ln-key-btn, .hs-chk, .hs-in,
+    .ln-account-kind, [data-testid=linear-settings] .ln-seg button),
+  .ln-modal:has(#ln-new-modal-title) :is(.ln-btn, .ln-session-mode button, button.ln-mono, input.ln-input) {
+    min-width:var(--tap);
+    min-height:var(--tap);
+  }
+
+  /* Session headers, tabs and approval cards. Keep switch tracks at their original height. */
+  .ln-app :is(.ch-hdr, .orca-head) { padding-block:0; row-gap:0 }
+  .orca-tabs .ln-detail-tabs { height:var(--tap) }
+  .ln-seg.orca-mode { height:36px }
+  .orca-question>header button, .orca-result>button { margin-block:-8px }
+  .cp-left .ln-copy { margin-block:-6px }
+
+  .ln-app :is(.orca-tabs .ln-detail-tabs .ln-sw-pill.on,
+    .orca-inbox .ln-head-actions button[aria-pressed=true],
+    [data-testid=linear-settings] .ln-seg button.on, .hs-chk.on),
+  .ln-modal .ln-session-mode button[aria-checked=true] {
+    position:relative;
+    isolation:isolate;
+    background:transparent;
+    box-shadow:var(--selected-shadow,none);
+    &::before {
+      content:"";
+      position:absolute;
+      inset:var(--selected-inset,8px) 0;
+      z-index:-1;
+      pointer-events:none;
+      border-radius:inherit;
+      background:var(--face, var(--k-selected));
+    }
+  }
+  .hs-chk.on { --face:var(--k-surface-2) }
+  [data-testid=linear-settings] .ln-seg button {
+    margin-block:-8px;
+    --face:var(--k-hover);
+    --selected-shadow:inset 0 0 0 1px var(--ln-line-2);
+  }
+  .ln-modal .ln-session-mode button { margin-block:-6px; --selected-inset:6px }
+  .ln-modal .ln-session-mode button[aria-checked=true]::before {
+    box-shadow:0 0 0 1px var(--k-line-2);
+  }
+
+  /* Outlined controls keep their original border, inset by half the added height. */
+  .ln-app :is(.ch-hdr .ln-btn, .cp-left .ln-copy, .hs-acts .ln-btn,
+    .ln-account-kind, [data-testid=remote-access] form .ln-btn, .ln-key-btn),
+  .ln-modal:has(#ln-new-modal-title) :is(.ln-btn,button.ln-mono) {
+    position:relative;
+    isolation:isolate;
+    background:transparent;
+    border-color:transparent;
+    &::before {
+      content:"";
+      position:absolute;
+      inset:var(--face-inset,8px -1px);
+      z-index:-1;
+      pointer-events:none;
+      border-radius:inherit;
+      border:1px solid var(--face-line,var(--k-line));
+      background:var(--face,transparent);
+    }
+  }
+  .hs-acts .primary, [data-testid=remote-access] form .primary, .ln-modal .ln-btn.primary {
+    --face:var(--k-accent);
+    --face-line:var(--k-accent);
+  }
+
+  /* Session input and terminal keyboard. Do not resize the chat stop/send buttons. */
+  .ln-app :is(.ch-comp,.ln-composer) .orca-controls>.ch-attach { margin-left:-8px }
+  .ln-app .ln-composer .orca-controls button.orca-send {
+    margin-inline:2px -6px;
+    border:6px solid transparent;
+    background-clip:padding-box;
+    padding:0;
+  }
+  .ln-key-bar { gap:4px }
+  .ln-key-btn {
+    --face-inset:9px -1px;
+    --face:var(--k-selected);
+    --face-line:var(--k-line-2);
+  }
+  .ln-key-btn:is([data-key=Tab],[data-key=Escape]) { --face-inset:9px 3px }
+  .ln-key-btn[data-key="Ctrl+C"] { --face-line:currentColor; border-color:transparent!important }
+
+  /* Account labels have a second line immediately below them. Expand mostly upward. */
+  .ln-account-kind {
+    height:var(--tap);
+    margin-block:-19px -3px;
+    padding-top:16px;
+  }
+  .ln-account-kind.is-quotaLimited {
+    --face:color-mix(in srgb,var(--bt-warn) 10%,transparent);
+    --face-line:color-mix(in srgb,var(--bt-warn) 60%,transparent);
+  }
+  [data-testid=remote-access] form .ln-btn { margin-block:-4px }
+  [data-testid=remote-access] form .primary, .ln-modal form .ln-btn { --face-inset:5px -1px }
+
+  .hs-search { padding-block:8px 0 }
+  .hs-acts button { margin-block:-8px -10px }
+  .hs-search .hs-in, .ln-modal:has(#ln-new-modal-title) input.ln-input {
+    border:0;
+    border-block:8px solid transparent;
+    background-clip:padding-box;
+    box-shadow:inset 0 0 0 1px var(--k-line-2);
+    padding-inline:13px;
+    border-radius:6px / 14px;
+  }
+  .ln-modal:has(#ln-new-modal-title) {
+    padding-bottom:env(safe-area-inset-bottom);
+    & form { padding-bottom:calc(20px + env(safe-area-inset-bottom)) }
+    & input.ln-input { border-block-width:6px; padding-block:0; margin-block:-4px; border-radius:8px / 14px }
+    & > div > .ln-btn { margin-inline:-7px; --face-inset:8px 6px }
+    & div:has(>button.ln-mono) { row-gap:0 }
+    & button.ln-mono { --face:var(--k-bg) }
+    & button.ln-mono[aria-pressed=true] {
+      --face:color-mix(in srgb,var(--k-accent) 15%,transparent);
+      --face-line:color-mix(in srgb,var(--k-accent) 60%,transparent);
+    }
+  }
+}

@@ -23,7 +23,7 @@ import { sendJson, serveStatic } from "./static.ts";
 import { readBuildInfo } from "./buildInfo.ts";
 import { AGENTS, isAgent, isEffort, type Agent, type Effort } from "./agents.ts";
 import { agentStatus, autoPick, findLogin, isRole, loadPolicy, pickLogin, PolicyFileUnreadable, ROLES, updatePolicy, writePatch, type AutoPickRecord, type Patch } from "./policy.ts";
-import { freshReading, maybeProbeCodex, readCache } from "./quota.ts";
+import { freshReading, maybeProbeAgy, maybeProbeCodex, readCache } from "./quota.ts";
 import { sessionReport } from "./report.ts";
 import { replyToChoice } from "./choiceReply.ts";
 import { parseActivity, parseChoiceBox } from "./prompt.ts";
@@ -173,8 +173,10 @@ function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
-/** Ask every Codex login for its windows (throttled; costs no tokens). */
+/** Ask every Codex and Antigravity login for its windows (throttled; costs no tokens). */
 const probeCodexLogins = (): Promise<unknown> => Promise.all(loadPolicy().logins.codex.map((l) => maybeProbeCodex(l.home, quotaFile(l))));
+const probeAgyLogins = (): Promise<unknown> => Promise.all(loadPolicy().logins.antigravity.map((l) => maybeProbeAgy(l.home, quotaFile(l))));
+const probeAllLogins = (): Promise<unknown> => Promise.all([probeCodexLogins(), probeAgyLogins()]);
 
 // Chỉ coi là phiên kiểm khi role:"review" hoặc tiêu đề bắt đầu bằng từ chỉ việc kiểm (hoặc ngay sau " - ").
 // Không dò trong prompt để tránh chặn nhầm bản giao việc có câu nhắc tự kiểm / kiểm chéo.
@@ -217,7 +219,7 @@ async function chooseAgent(b: Record<string, unknown>, allowed?: readonly Agent[
   const role = b.role === undefined || b.role === null ? "worker" : b.role;
   if (!isRole(role)) throw new HttpError(400, `role must be one of ${ROLES.join(", ")}`);
   const account = forced ?? readAccount(b.account);
-  if (role !== "review") await probeCodexLogins();
+  if (role !== "review") await probeAllLogins();
   // a forced account still counts as named when the caller sent that same account
   const pick = autoPick(role, { agents: allowed, account, dialog: b.kind === "dialog", onPurpose: forced === undefined ? account !== null : readAccount(b.account) === forced });
   if (!pick.ok) {
@@ -294,10 +296,19 @@ function settingLogin(agent: Agent, raw: unknown): Login {
 
 /** The default logins' windows; each account's are on its row of /api/baton/status. */
 function rateLimitsPayload(): Json {
-  void probeCodexLogins();
+  void probeAllLogins();
   const c = freshReading("claude");
   const x = freshReading("codex");
-  return { claude: c?.limits ?? null, codex: x?.limits ?? null, probing: false, claudeReportedAt_ms: c?.reportedAt_ms ?? null, codexReportedAt_ms: x?.reportedAt_ms ?? null };
+  const a = freshReading("antigravity");
+  return {
+    claude: c?.limits ?? null,
+    codex: x?.limits ?? null,
+    antigravity: a?.limits ?? null,
+    probing: false,
+    claudeReportedAt_ms: c?.reportedAt_ms ?? null,
+    codexReportedAt_ms: x?.reportedAt_ms ?? null,
+    antigravityReportedAt_ms: a?.reportedAt_ms ?? null,
+  };
 }
 
 function readWorktree(raw: unknown): { task: string; base: string } | null {
@@ -433,7 +444,7 @@ async function route(req: http.IncomingMessage, url: URL, conductor: Conductor, 
   if (m === "GET" && p === "/api/pub/snapshot") return pubSnapshot();
   if (m === "GET" && p === "/api/rate-limits") return rateLimitsPayload();
   if (m === "GET" && p === "/api/baton/status") {
-    await probeCodexLogins();
+    await probeAllLogins();
     return statusPayload();
   }
   if (m === "GET" && p === "/api/tmux/sessions") {
@@ -822,6 +833,7 @@ async function route(req: http.IncomingMessage, url: URL, conductor: Conductor, 
     const worktree = readWorktree(b.worktree);
     // Codex may not work without a reading, so one is fetched before it is judged.
     if (agent === "codex" && !chosen.autoPick) await probeCodexLogins();
+    if (agent === "antigravity" && !chosen.autoPick) await probeAgyLogins();
     let model: string | null = null;
     if (b.model !== undefined && b.model !== null && b.model !== "") {
       if (typeof b.model !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(b.model)) throw new HttpError(400, "model must be a model id");
@@ -874,6 +886,7 @@ async function route(req: http.IncomingMessage, url: URL, conductor: Conductor, 
     if (b.prompt.length > PROMPT_MAX) throw new HttpError(413, `prompt exceeds ${PROMPT_MAX} characters`);
     const account = chosen.account;
     if (agent === "codex" && !chosen.autoPick) await probeCodexLogins();
+    if (agent === "antigravity" && !chosen.autoPick) await probeAgyLogins();
     const picked = pickLogin(agent, account);
     if (!picked.ok) throw new HttpError(picked.status, picked.error, picked.skips ? { blocked: picked.skips } : {});
     const r = startJob(agent, cwd, b.prompt, picked.login);
@@ -1298,7 +1311,7 @@ export function createServer(opts: { promptingPort?: number; loginDelayMs?: numb
     if (req.method === "GET" && url.pathname === "/api/events") {
       return boardStream(res, () => {
         activeRows(Date.now(), { autoArchiveIdleMinutes: loadPolicy().autoArchiveIdleMinutes });
-        void probeCodexLogins();
+        void probeAllLogins();
         return statusPayload();
       });
     }

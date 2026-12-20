@@ -7,9 +7,9 @@ export type QuickTone = "over" | "near" | "normal" | "unknown";
 /** Points below the threshold at which a row turns yellow. */
 export const NEAR_MARGIN = 15;
 
-/** Only Claude and Codex report usage; Antigravity and Copilot are left out of every quota view. */
+/** Agents that report quota usage (Claude, Codex, Antigravity); Copilot is unmeasured. */
 export function measuredQuotas(quotas: Quota[]): Quota[] {
-  return quotas.filter((q) => q.agent === "claude" || q.agent === "codex");
+  return quotas.filter((q) => q.agent === "claude" || q.agent === "codex" || q.agent === "antigravity");
 }
 
 /**
@@ -107,17 +107,94 @@ export function quickToneClass(tone: QuickTone): string {
   return tone === "near" ? "text-[var(--k-warn)]" : tone === "unknown" ? "text-[var(--k-mute)]" : "text-[var(--k-ink)]";
 }
 
+export function remainingPct(state: WindowState, threshold: number): number | null {
+  if (state.kind === "fresh" || state.kind === "kept") return Math.max(0, Math.round(threshold - state.pct));
+  if (state.kind === "reset") return Math.max(0, Math.round(threshold));
+  return null;
+}
+
+export function windowRemainingShortText(state: WindowState, threshold: number): string {
+  const rem = remainingPct(state, threshold);
+  if (state.kind === "fresh" && rem !== null) return `${rem}%`;
+  if (state.kind === "kept" && rem !== null) return `≤${rem}%`;
+  return state.kind === "reset" ? "hồi" : "—";
+}
+
+function quotaRoomScore(q: Quota, now_ms = Date.now()): { measured: boolean; primary: number; secondary: number } {
+  const week = remainingPct(windowState(q, "week", now_ms), q.threshold);
+  const five = remainingPct(windowState(q, "five", now_ms), q.threshold);
+  const primary = week ?? five;
+  if (primary === null) return { measured: false, primary: -1, secondary: -1 };
+  return { measured: true, primary, secondary: five ?? week ?? -1 };
+}
+
+/** Sort usable accounts by remaining quota descending (most room first); unmeasured accounts go last. */
+export function sortUsableQuotas(quotas: Quota[], now_ms = Date.now()): Quota[] {
+  return quotas
+    .map((q, idx) => ({ q, idx, score: quotaRoomScore(q, now_ms) }))
+    .sort((a, b) => {
+      if (a.score.measured !== b.score.measured) return a.score.measured ? -1 : 1;
+      if (a.score.primary !== b.score.primary) return b.score.primary - a.score.primary;
+      if (a.score.secondary !== b.score.secondary) return b.score.secondary - a.score.secondary;
+      return a.idx - b.idx;
+    })
+    .map((x) => x.q);
+}
+
+/** Pick the primary remaining window tag ("7n" or "5h") and % for one quota row. */
+export function primaryRemaining(q: Quota, now_ms = Date.now()): { tag: "7n" | "5h"; pct: number } | null {
+  const week = remainingPct(windowState(q, "week", now_ms), q.threshold);
+  if (week !== null) return { tag: "7n", pct: week };
+  const five = remainingPct(windowState(q, "five", now_ms), q.threshold);
+  if (five !== null) return { tag: "5h", pct: five };
+  return null;
+}
+
 /**
- * Rows for the sidebar box: accounts that hit their threshold are left out (Settings still lists them).
- * The fullest usable rows come first so the yellow ones are seen; Claude, the main agent, keeps one row
- * (its account with the most room left) when it has a usable one.
+ * Rows for the quick-quota views: usable measured accounts sorted by most remaining room first.
  */
-export function pickQuickQuotas(quotas: Quota[], max = 5): Quota[] {
-  const usable = measuredQuotas(quotas).filter((q) => quickTone(q) !== "over");
-  const scored = [...usable].sort((a, b) => (peakOf(b) ?? -1) - (peakOf(a) ?? -1));
-  const claude = usable
-    .filter((q) => q.agent === "claude")
-    .sort((a, b) => (peakOf(a) ?? 101) - (peakOf(b) ?? 101))[0];
-  if (!claude) return scored.slice(0, max);
-  return [claude, ...scored.filter((q) => q.key !== claude.key).slice(0, max - 1)];
+export function pickQuickQuotas(quotas: Quota[], max = 5, now_ms = Date.now()): Quota[] {
+  const usable = measuredQuotas(quotas).filter((q) => quickTone(q, now_ms) !== "over");
+  return sortUsableQuotas(usable, now_ms).slice(0, max);
+}
+
+export interface FooterSessionStatus {
+  kind: "error" | "review" | "running";
+  count: number;
+  label: string;
+  uid: string;
+}
+
+/** 3-level priority status for the bottom-right footer slot: error/review -> running -> hidden (null). */
+export function footerSessionStatus(
+  sessions: ReadonlyArray<{ uid: string; dir: string; status: string; background?: number }>,
+): FooterSessionStatus | null {
+  const errors = sessions.filter((s) => s.status === "error");
+  if (errors.length > 0) {
+    return {
+      kind: "error",
+      count: errors.length,
+      label: errors.length === 1 ? `1 lỗi - ${errors[0].dir}` : `${errors.length} lỗi`,
+      uid: errors[0].uid,
+    };
+  }
+  const reviews = sessions.filter((s) => s.status === "review");
+  if (reviews.length > 0) {
+    return {
+      kind: "review",
+      count: reviews.length,
+      label: reviews.length === 1 ? `1 chờ duyệt - ${reviews[0].dir}` : `${reviews.length} chờ duyệt`,
+      uid: reviews[0].uid,
+    };
+  }
+  const running = sessions.filter((s) => s.status === "running" || (s.background ?? 0) > 0);
+  if (running.length > 0) {
+    return {
+      kind: "running",
+      count: running.length,
+      label: running.length === 1 ? `1 đang chạy - ${running[0].dir}` : `${running.length} đang chạy`,
+      uid: running[0].uid,
+    };
+  }
+  return null;
 }

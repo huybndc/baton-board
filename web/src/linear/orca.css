@@ -115,16 +115,37 @@
 
 
 /* Account limits and popovers */
-.orca-quota { grid-column:1/-1; border-top:1px solid var(--k-line); padding:0 8px; background:var(--k-side); gap:4px }
-.orca-readings { flex:1; overflow-x:auto; scrollbar-width:thin }
-.ln-app .orca-quota button { gap:6px; padding-inline:4px; font-weight:400 }
-.orca-quota :is(b,strong:not([data-account=claude]),button:last-child>svg),.orca-quota>button:last-child,.orca-reset b { color:var(--k-ink) }
-.orca-meter { width:32px; height:4px; border-radius:2px; background:var(--k-line) }
-.orca-meter i { display:block; height:100%; background:var(--k-meter); border-radius:inherit }
-[data-account=codex]~.orca-meter i { background:var(--k-meter-alt) }
-.orca-window,.orca-cap { display:contents }
-.orca-quota small { display:none }
-.orca-quota span:last-child { border-left:1px solid var(--k-line); padding-left:6px }
+.orca-quota { grid-column:1/-1; border-top:1px solid var(--k-line); padding:0 10px; background:var(--k-side); gap:8px; justify-content:space-between }
+.orca-quota-left,.orca-quota-right { display:flex; align-items:center; gap:8px; min-width:0 }
+.orca-quota-left { overflow:hidden }
+.orca-quota-right { flex-shrink:0 }
+.ln-app .orca-quota button { gap:6px; padding-inline:6px; font-weight:400 }
+.orca-quota-trigger { min-width:0; max-width:100%; overflow:hidden }
+.orca-quota-count,.orca-quota-sep,.orca-quota-top-label { color:var(--k-mute); white-space:nowrap }
+.orca-quota-top { display:inline-flex; align-items:center; gap:5px; color:var(--k-ink); white-space:nowrap }
+.orca-quota-top strong { font-weight:600; color:var(--k-ink) }
+.orca-win-tag {
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:8px; font-weight:600; line-height:12px;
+  padding:0 3px; border-radius:3px;
+  border:1px solid color-mix(in srgb, var(--k-ink) 12%, transparent);
+  background:color-mix(in srgb, var(--k-ink) 4%, transparent);
+  color:var(--k-mute); flex-shrink:0;
+}
+.orca-quota-live { display:inline-flex; align-items:center; gap:6px; color:var(--k-ink); white-space:nowrap }
+.ln-app .orca-footer-status {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:3px 9px; border-radius:6px; font-size:12px; font-weight:500;
+  white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis;
+}
+.ln-app .orca-footer-status.is-running { background:color-mix(in srgb, var(--k-accent) 12%, transparent); color:var(--k-accent-ink) }
+.ln-app .orca-footer-status.is-review { background:color-mix(in srgb, var(--k-warn) 16%, transparent); color:var(--k-warn-ink); font-weight:600 }
+.ln-app .orca-footer-status.is-error { background:color-mix(in srgb, var(--k-bad) 14%, transparent); color:var(--k-bad-ink); font-weight:600 }
+.orca-status-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; display:inline-block }
+.orca-status-dot.is-running { background:var(--k-accent) }
+.orca-status-dot.is-review { background:var(--k-warn) }
+.orca-status-dot.is-error { background:var(--k-bad) }
+.orca-quota :is(b,.orca-reset b) { color:var(--k-ink) }
 .orca-pop {
   margin:0; position:fixed; inset:auto; max-width:min(340px,95vw); max-height:65dvh; overflow:auto;
   background:var(--k-surface); border:1px solid var(--k-line); color:var(--k-ink); border-radius:12px;
@@ -153,11 +174,13 @@
 .orca-qdot.is-warn { background:#d49b38 }
 .orca-qdot.is-blocked { background:#e5534b }
 .orca-qdot.is-standby { background:#7a8394 }
-.orca-qbadge { font-size:12px; font-weight:600; white-space:nowrap }
+.orca-qdot.is-unknown { background:#8a94a6 }
+.orca-qbadge { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; white-space:nowrap }
 .orca-qbadge.is-ok { color:#3fb97c }
 .orca-qbadge.is-warn { color:#e0a844 }
 .orca-qbadge.is-blocked { color:#f08a7e }
 .orca-qbadge.is-standby { color:var(--k-mute); font-weight:500 }
+.orca-qbadge.is-unknown { color:var(--k-mute); font-weight:500 }
 .orca-qdetail { font-size:11.5px; color:var(--k-mute); margin-top:2px; line-height:1.4 }
 .orca-reset { border-top:1px solid var(--k-line); padding-top:8px }
 .orca-reset>div { flex-wrap:wrap; justify-content:flex-start }
@@ -309,18 +332,10 @@
 @media (max-width:767px) {
   .ln-app { padding-top:env(safe-area-inset-top); grid-template-columns:minmax(0,1fr); grid-template-rows:50px minmax(0,1fr) auto calc(52px + env(safe-area-inset-bottom)) }
   .ln-mob-tabbar { grid-row:4; grid-template-columns:repeat(4,1fr) }
-  .orca-quota { grid-row:3 }
-  .ln-app .orca-quota>button:first-child { min-height:44px; display:grid; grid-template-columns:auto auto; gap:2px 4px }
-  .orca-quota small { display:block; grid-column:1/-1; font-size:inherit }
-  .orca-readings { min-width:0; scroll-snap-type:x mandatory; overscroll-behavior-x:contain }
-  .ln-app .orca-readings button {
-    flex:0 0 100%; min-width:0; min-height:44px; scroll-snap-align:start;
-    display:grid; grid-template-columns:1fr auto 1fr; gap:4px; text-align:left;
-  }
-  .orca-readings strong { overflow-wrap:anywhere; white-space:normal }
-  .orca-readings .orca-window,.orca-readings .orca-meter { display:block; grid-row:2 }
-  .orca-readings .orca-cap { display:block }
-  .orca-readings :is(.orca-window:nth-last-child(3),span:last-child) { text-align:right }
+  .orca-quota { grid-row:3; padding:0 6px; gap:4px }
+  .ln-app .orca-quota-trigger { min-height:44px; padding-inline:6px; gap:5px }
+  .orca-quota-count,.orca-quota-top-label,.orca-quota-live,.orca-quota-live-sep { display:none }
+  .ln-app .orca-footer-status { min-height:44px; max-width:140px; padding:3px 7px; font-size:11px }
   .orca-base .ln-sidebar-toggle { display:none }
   .ln-app.mobile-tree .ln-sidebar { display:flex }
   .mobile-tree :is(.ln-workspace,.ln-sidebar>.ln-brand,.ln-sidebar>.ln-nav) { display:none }

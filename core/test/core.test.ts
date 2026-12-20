@@ -14,7 +14,7 @@ process.env.BATON_AGY_SETTINGS = path.join(tmp, "agy-settings.json");
 process.env.BATON_TMUX_SOCKET = `baton-core-test-${process.pid}`;
 
 const { classifyScreen, stateOf } = await import("../src/screen.ts");
-const { claudeLimitsFrom, codexLimitsFrom, usedPercent, writeReading } = await import("../src/quota.ts");
+const { agyLimitsFrom, claudeLimitsFrom, codexLimitsFrom, usedPercent, writeReading } = await import("../src/quota.ts");
 const { loadRules, verdict, writePatch, agentStatus } = await import("../src/policy.ts");
 const { parseTurns } = await import("../src/transcript.ts");
 const { agentArgv, resolveBin } = await import("../src/agents.ts");
@@ -57,6 +57,27 @@ test("quota: claude statusline and codex rpc parsing, staleness", () => {
   const x = codexLimitsFrom({ primary: { usedPercent: 95, windowDurationMins: 10080 }, secondary: { usedPercent: 21, windowDurationMins: 300 } });
   assert.equal(x?.fiveHour?.usedPercentage, 21);
   assert.equal(x?.sevenDay?.usedPercentage, 95);
+  const a = agyLimitsFrom({
+    status: "SUCCESS",
+    command: {
+      name: "usage",
+      data: {
+        groups: [
+          {
+            name: "Gemini Models",
+            buckets: [
+              { id: "gemini-weekly", window: "weekly", remaining_fraction: 0.99, reset_time: "2026-12-27T03:19:55Z" },
+              { id: "gemini-5h", window: "5h", remaining_fraction: 0.97, reset_time: "2026-12-20T12:58:46Z" },
+            ],
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(a?.fiveHour?.usedPercentage, 3);
+  assert.equal(a?.sevenDay?.usedPercentage, 1);
+  assert.equal(a?.sevenDay?.resetsAt_sec, Math.floor(Date.parse("2026-12-27T03:19:55Z") / 1000));
+  assert.equal(agyLimitsFrom({ status: "ERROR" }), null);
   writeReading("claude", c!, 1_000_000);
   assert.equal(usedPercent("claude", 1_000_000 + 60_000), 42);
   assert.equal(usedPercent("claude", 1_000_000 + 2 * 60 * 60_000), null);

@@ -16,6 +16,7 @@ test("PUB snapshot exposes only safe fields and reports collection failures", as
   writeFileSync(metadata, '{"private":"unchanged"}');
   // Keep the same empty quota cache for both requests, even on a logged-in host.
   writeFileSync(path.join(tmp, "codex"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  writeFileSync(path.join(tmp, "agy"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   writeFileSync(path.join(tmp, "tmux"), `#!/bin/sh
 shift 2
 case "$1" in

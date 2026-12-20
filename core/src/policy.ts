@@ -350,7 +350,7 @@ export interface AgentStatus extends ResetInfo {
 /** One login's rules, reading and verdict. Without `login`: the agent's own. */
 export function agentStatus(agent: Agent, all = loadRules(), now = new Date(), login: Login = defaultLogin(agent)): AgentStatus {
   const r = all[login.key] ?? all[agent];
-  const metered = agent === "claude" || agent === "codex" ? agent : null;
+  const metered = agent === "claude" || agent === "codex" || agent === "antigravity" ? agent : null;
   const file = quotaFile(login);
   const kept = metered ? readCache(file)[metered] : undefined;
   const last = kept?.limits && typeof kept.reportedAt_ms === "number" ? kept : null;

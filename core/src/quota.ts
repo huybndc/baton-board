@@ -21,8 +21,10 @@ interface Entry {
   limits: Limits;
   reportedAt_ms: number;
 }
+export type MeteredAgent = "claude" | "codex" | "antigravity";
+
 /** `claudeOwner`: a hash of the address Claude's reading belongs to, never the address. */
-type Cache = Partial<Record<"claude" | "codex", Entry>> & { claudeOwner?: string };
+type Cache = Partial<Record<MeteredAgent, Entry>> & { claudeOwner?: string };
 
 /** A reading older than this says nothing about now. */
 export const MAX_AGE_MS = 60 * 60_000;
@@ -58,19 +60,19 @@ export function noteClaudeOwner(email: string, file = rateLimitFile()): void {
   saveCache(cache, file);
 }
 
-export function writeReading(agent: "claude" | "codex", limits: Limits, now_ms = Date.now(), file = rateLimitFile()): void {
+export function writeReading(agent: MeteredAgent, limits: Limits, now_ms = Date.now(), file = rateLimitFile()): void {
   const cache = readCache(file);
   cache[agent] = { limits, reportedAt_ms: now_ms };
   saveCache(cache, file);
 }
 
-export function freshReading(agent: "claude" | "codex", now_ms = Date.now(), file = rateLimitFile()): Entry | null {
+export function freshReading(agent: MeteredAgent, now_ms = Date.now(), file = rateLimitFile()): Entry | null {
   const e = readCache(file)[agent];
   return e && now_ms - e.reportedAt_ms <= MAX_AGE_MS ? e : null;
 }
 
 /** Highest of the two windows, or null with no fresh reading. */
-export function usedPercent(agent: "claude" | "codex", now_ms = Date.now(), file = rateLimitFile()): number | null {
+export function usedPercent(agent: MeteredAgent, now_ms = Date.now(), file = rateLimitFile()): number | null {
   const e = freshReading(agent, now_ms, file);
   if (!e) return null;
   const vals = [e.limits.fiveHour?.usedPercentage, e.limits.sevenDay?.usedPercentage].filter((v): v is number => typeof v === "number");
@@ -79,7 +81,7 @@ export function usedPercent(agent: "claude" | "codex", now_ms = Date.now(), file
 
 /** The highest usage of any window that has not reset yet, however old the reading: usage only
  *  grows until a window resets, so this much is still used. */
-export function standingPercent(agent: "claude" | "codex", now_ms = Date.now(), file = rateLimitFile()): number | null {
+export function standingPercent(agent: MeteredAgent, now_ms = Date.now(), file = rateLimitFile()): number | null {
   const limits = readCache(file)[agent]?.limits;
   const vals = [limits?.fiveHour, limits?.sevenDay].flatMap((w) => (w && w.resetsAt_sec !== null && w.resetsAt_sec * 1000 > now_ms ? [w.usedPercentage] : []));
   return vals.length ? Math.max(...vals) : null;
@@ -213,5 +215,80 @@ export function maybeProbeCodex(home: string | null = null, file = rateLimitFile
     );
   });
   state.running = running; // finish() runs only from a later event, so it clears this after
+  return running;
+}
+
+/** `agy usage --json` output → windows (converted from remaining_fraction to usedPercentage). */
+export function agyLimitsFrom(payload: unknown): Limits | null {
+  if (!isRecord(payload) || payload.status !== "SUCCESS" || !isRecord(payload.command) || payload.command.name !== "usage") return null;
+  const data = payload.command.data;
+  if (!isRecord(data) || !Array.isArray(data.groups)) return null;
+  const groups = data.groups.filter(isRecord);
+  const geminiGroup = groups.find((g) => typeof g.name === "string" && /gemini/i.test(g.name)) ?? groups[0];
+  if (!geminiGroup || !Array.isArray(geminiGroup.buckets)) return null;
+  const parseBucket = (targetWindow: "5h" | "weekly"): Window | null => {
+    const raw = (geminiGroup.buckets as unknown[]).find((b) => isRecord(b) && b.window === targetWindow);
+    if (!isRecord(raw)) return null;
+    const rem = num(raw.remaining_fraction);
+    if (rem === null) return null;
+    const used = Math.round(Math.max(0, Math.min(1, 1 - rem)) * 100);
+    const parsedReset = typeof raw.reset_time === "string" && raw.reset_time ? Date.parse(raw.reset_time) : NaN;
+    return { usedPercentage: used, resetsAt_sec: Number.isFinite(parsedReset) ? Math.floor(parsedReset / 1000) : null };
+  };
+  const fiveHour = parseBucket("5h");
+  const sevenDay = parseBucket("weekly");
+  return fiveHour || sevenDay ? { fiveHour, sevenDay } : null;
+}
+
+const AGY_MIN_INTERVAL_MS = 5 * 60_000;
+const agyProbes = new Map<string, { lastAt: number; running: Promise<void> | null }>();
+
+/** Ask `agy usage --json` for one login's windows, at most every 5 minutes (0 tokens). */
+export function maybeProbeAgy(home: string | null = null, file = rateLimitFile(), now_ms = Date.now()): Promise<void> {
+  const state = agyProbes.get(file) ?? { lastAt: 0, running: null };
+  agyProbes.set(file, state);
+  if (state.running) return state.running;
+  if (now_ms - state.lastAt < AGY_MIN_INTERVAL_MS) return Promise.resolve();
+  state.lastAt = now_ms;
+  const pathVar = agentPath();
+  const bin = resolveBin("agy", pathVar);
+  if (!bin || (home !== null && !existsSync(home))) return Promise.resolve();
+  const running = new Promise<void>((resolve) => {
+    let buf = "";
+    let done = false;
+    const env = { ...process.env, PATH: pathVar, ...(home !== null ? { AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1" } : {}) };
+    const args = [...(home !== null ? [`--gemini_dir=${home}`] : []), "usage", "--json"];
+    let child: ChildProcessByStdio<null, Readable, null>;
+    try {
+      child = spawn(bin, args, { stdio: ["ignore", "pipe", "ignore"], env });
+    } catch {
+      return resolve();
+    }
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      state.running = null;
+      clearTimeout(timer);
+      child.kill();
+      resolve();
+    };
+    const timer = setTimeout(finish, 8000);
+    timer.unref();
+    child.on("error", finish);
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      buf += chunk;
+    });
+    child.on("close", () => {
+      try {
+        const limits = agyLimitsFrom(JSON.parse(buf.trim()));
+        if (limits) writeReading("antigravity", limits, Date.now(), file);
+      } catch {
+        // not signed in or invalid JSON
+      }
+      finish();
+    });
+  });
+  state.running = running;
   return running;
 }

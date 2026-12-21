@@ -10,6 +10,7 @@ export const policyFile = (): string => path.join(batonHome(), "baton-policy.jso
 export const rateLimitFile = (): string => path.join(batonHome(), "rate-limits.json");
 export const sessionsFile = (): string => path.join(batonHome(), "baton-core-sessions.json");
 export const sessionOrderFile = (): string => path.join(batonHome(), "baton-session-order.json");
+export const acpAgentsFile = (): string => path.join(batonHome(), "acp-agents.json");
 
 /** Antigravity's CLI folder (conversations, settings): inside `home` for an account. */
 export const agyCliDir = (home: string | null = null): string => path.join(home ?? defaultHome("antigravity"), "antigravity-cli");

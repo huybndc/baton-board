@@ -42,6 +42,21 @@
 .home-row .home-open { display:grid; padding:0; color:inherit; background:transparent; flex:1; min-width:0; align-items:center; text-align:left; gap:12px; grid-template-columns:minmax(0,1fr) 15% 19% 15% 12%; min-height:48px }
 .home-row button:last-child { padding:8px }
 .home-context { display:flex; align-items:center; min-height:48px; padding:0 12px }
+.home-context.ext-head { flex-direction:column; align-items:flex-start; gap:4px; padding:10px 14px }
+.home-ext-top { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100% }
+.home-ext-left { display:flex; align-items:center; gap:8px; min-width:0; flex:1 }
+.home-ext-right { display:flex; align-items:center; gap:10px; flex-shrink:0 }
+.home-ext-acc { font:600 11.5px/16px var(--bt-font-ui); padding:2px 7px; border-radius:5px; background:var(--k-selected); color:var(--k-ink); border:1px solid var(--k-line-2); white-space:nowrap }
+.home-ext-acc.agy { color:var(--k-blue-ink) }
+.home-ext-state { display:inline-flex; align-items:center; gap:5px; font:500 12px/16px var(--bt-font-ui); white-space:nowrap }
+.home-ext-state.info { color:var(--k-blue-ink) }
+.home-ext-state.warn { color:var(--k-caution) }
+.home-ext-state.idle { color:var(--k-mute) }
+.home-ext-dot { width:7px; height:7px; border-radius:999px; background:currentColor; display:inline-block }
+.home-ext-open { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:6px; border:1px solid var(--k-line-2); background:var(--k-bg); color:var(--k-ink); font:500 12px/16px var(--bt-font-ui); cursor:pointer; white-space:nowrap }
+.home-ext-open:hover { background:var(--k-hover) }
+.home-ext-note { font:400 11.5px/16px var(--bt-font-ui); color:var(--k-caution); white-space:nowrap }
+.home-ext-last { font:400 12.5px/18px var(--bt-font-ui); color:var(--k-mute); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .home-rows [data-kind=head] { background:var(--k-me) }
 .home-rows .home-row[data-kind=head]:hover { background:var(--k-hover) }
 .home-rows [data-kind=head] .home-name { font-weight:600 }

@@ -29,7 +29,7 @@ export const DEFAULTS: Record<Agent, Rules> = {
   claude: rules(),
   antigravity: rules(),
   codex: rules({ threshold: 80, allowUnknown: false }),
-  copilot: rules({ expires: "2026-12-20" }),
+  copilot: rules({}),
 };
 const CAPS: Partial<Record<Agent, number>> = { codex: 80 };
 

@@ -100,7 +100,7 @@ function quotaFromServerRow(
   const threshold = typeof row.threshold === "number" ? row.threshold : (p.threshold ?? DEFAULT_THRESHOLDS[row.agent]);
   const standby = inferServerStandby(row, Boolean(p.standby));
   const accountLabel = extractAccountLabel(row);
-  const expires = row.expires ?? (row.agent === "copilot" ? "2026-12-20" : null);
+  const expires = row.expires ?? null;
 
   // 1. Per-login measured 5h/7d windows reported by /api/baton/status
   if (typeof row.fiveHour === "number" || typeof row.sevenDay === "number") {
@@ -245,7 +245,7 @@ function buildLiveQuotas(
     const p = prefs[agent] ?? {};
     const threshold = typeof p.threshold === "number" ? p.threshold : DEFAULT_THRESHOLDS[agent];
     const standby = Boolean(p.standby);
-    const expires = agent === "copilot" ? "2026-12-20" : null;
+    const expires = null;
     const rl = agent === "claude" ? rateLimits.claude : agent === "codex" ? rateLimits.codex : null;
     if (rl && (typeof rl.fiveHour?.usedPercentage === "number" || typeof rl.sevenDay?.usedPercentage === "number")) {
       return {

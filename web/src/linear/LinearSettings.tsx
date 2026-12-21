@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SETTINGS_PREVIEW_ANSI, type AgentId } from "../fixtures/data";
 import { fullName } from "../lib/accounts";
+import {
+  deleteAcpAgent,
+  fetchAcpAgents,
+  probeAcpAgent,
+  saveAcpAgent,
+  type AcpAgentStatus,
+} from "../lib/batonApi";
 import { useLive } from "../lib/liveStore";
 import { TERMINAL_SIZES, useTerminalPrefs } from "../lib/terminalPrefs";
 import { AnsiTerminal } from "../components/AnsiTerminal";
@@ -9,39 +16,349 @@ import { AgentMark, Banner, Dot, StatusPill } from "../components/ui";
 import { AccountsTab } from "../pages/SettingsAccounts";
 import { RemoteAccessCard } from "./RemoteAccessCard";
 
+interface AcpFormState {
+  id?: string;
+  name: string;
+  bin: string;
+  argsText: string;
+  model: string;
+}
+
+const ACP_PRESETS: { label: string; form: AcpFormState }[] = [
+  {
+    label: "+ OpenCode (DeepSeek - Ollama)",
+    form: { name: "OpenCode", bin: "opencode", argsText: "acp", model: "deepseek/deepseek-chat" },
+  },
+  {
+    label: "+ Gemini CLI",
+    form: { name: "Gemini CLI", bin: "gemini", argsText: "--acp", model: "" },
+  },
+  {
+    label: "+ Tự nhập lệnh ACP",
+    form: { name: "", bin: "", argsText: "--acp", model: "" },
+  },
+];
+
+function acpBadgeCode(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  return name.trim().slice(0, 2).toUpperCase() || "AC";
+}
+
+function AcpAgentsCard({ live }: { live: boolean }) {
+  const [agents, setAgents] = useState<AcpAgentStatus[]>([]);
+  const [loading, setLoading] = useState(live);
+  const [form, setForm] = useState<AcpFormState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [probingId, setProbingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    if (!live) return;
+    setLoading(true);
+    try {
+      setAgents(await fetchAcpAgents());
+    } finally {
+      setLoading(false);
+    }
+  }, [live]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const openPreset = (preset: AcpFormState) => {
+    setError(null);
+    setForm({ ...preset });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setSaving(true);
+    setError(null);
+    const argv = form.argsText.trim() ? form.argsText.trim().split(/\s+/) : [];
+    const res = await saveAcpAgent({
+      id: form.id,
+      name: form.name,
+      bin: form.bin,
+      argv,
+      model: form.model.trim() || null,
+      enabled: true,
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setForm(null);
+    await reload();
+  };
+
+  const handleProbe = async (agent: AcpAgentStatus) => {
+    setProbingId(agent.id);
+    const res = await probeAcpAgent(agent.bin);
+    setAgents((prev) =>
+      prev.map((a) => (a.id === agent.id ? { ...a, installed: res.installed, binPath: res.binPath } : a)),
+    );
+    setProbingId(null);
+  };
+
+  const handleDelete = async (id: string) => {
+    await deleteAcpAgent(id);
+    setConfirmDeleteId(null);
+    await reload();
+  };
+
+  return (
+    <div className="ln-card flex flex-col gap-3.5 p-4 md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-[15px] font-bold text-[var(--k-ink-hi)]">Agent mở (chuẩn ACP)</h2>
+          <p className="m-0 mt-0.5 text-xs text-[var(--k-mute)]">
+            Kết nối bất kỳ CLI nào hỗ trợ ACP (như OpenCode cho DeepSeek - OpenRouter - Ollama, hoặc Gemini CLI). Dùng theo API key nên không áp hạn mức 5 giờ / 7 ngày.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="ln-btn primary sm shrink-0"
+          disabled={!live}
+          onClick={() => openPreset(ACP_PRESETS[2].form)}
+        >
+          + Thêm agent ACP
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="rounded-lg border border-[var(--k-line)] px-3.5 py-4 text-xs text-[var(--k-mute)]">
+          Đang đọc danh sách agent ACP…
+        </div>
+      ) : agents.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-[var(--k-line-2)] px-4 py-4 text-xs text-[var(--k-mute)]">
+          Chưa có agent mở nào. Chọn một mẫu nhanh bên dưới hoặc bấm <strong>+ Thêm agent ACP</strong> để gắn OpenCode (DeepSeek - Ollama) hay CLI chuẩn ACP khác.
+        </div>
+      ) : (
+        <div className="flex flex-col divide-y divide-[var(--k-line)] overflow-hidden rounded-lg border border-[var(--k-line)] bg-[var(--k-bg)]">
+          {agents.map((a) => {
+            const cmdLine = [a.bin, ...a.argv].join(" ");
+            return (
+              <div key={a.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-[13px]">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-[var(--k-selected)] text-[11px] font-bold text-[var(--k-blue-ink)]"
+                >
+                  {acpBadgeCode(a.name)}
+                </span>
+                <div className="min-w-[160px] flex-1">
+                  <div className="font-semibold text-[var(--k-ink-hi)]">{a.name}</div>
+                  <code className="ln-mono mt-0.5 inline-block rounded bg-[var(--k-side)] px-1.5 py-0.5 text-[11.5px] text-[var(--k-mute)]">
+                    {cmdLine}
+                  </code>
+                </div>
+                <div className="min-w-[160px] text-xs text-[var(--k-mute)]">
+                  Model mặc định: <span className="text-[var(--k-ink)]">{a.model || "theo CLI"}</span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${a.installed ? "text-[var(--k-good-ink)]" : "text-[var(--k-caution)]"}`}
+                  title={a.binPath ?? "Không tìm thấy lệnh trong PATH"}
+                >
+                  <span className="inline-block size-1.5 rounded-full bg-current" aria-hidden="true" />
+                  {a.installed ? "Sẵn sàng" : "Chưa cài CLI"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="ln-btn sm ghost"
+                    disabled={probingId === a.id}
+                    onClick={() => void handleProbe(a)}
+                  >
+                    {probingId === a.id ? "Đang kiểm…" : "Kiểm tra"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ln-btn sm ghost"
+                    onClick={() => {
+                      setError(null);
+                      setForm({
+                        id: a.id,
+                        name: a.name,
+                        bin: a.bin,
+                        argsText: a.argv.join(" "),
+                        model: a.model ?? "",
+                      });
+                    }}
+                  >
+                    Sửa
+                  </button>
+                  {confirmDeleteId === a.id ? (
+                    <button type="button" className="ln-btn sm danger" onClick={() => void handleDelete(a.id)}>
+                      Xác nhận xoá
+                    </button>
+                  ) : (
+                    <button type="button" className="ln-btn sm ghost" onClick={() => setConfirmDeleteId(a.id)}>
+                      Xoá
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {form && (
+        <form
+          onSubmit={(e) => void handleSave(e)}
+          className="flex flex-col gap-3 rounded-lg border border-[var(--k-line-2)] bg-[var(--k-side)] p-3.5 text-xs"
+        >
+          <div className="font-semibold text-[var(--k-ink-hi)]">
+            {form.id ? `Sửa agent ACP: ${form.name}` : "Thêm agent chuẩn ACP"}
+          </div>
+          {error && <div className="text-[var(--k-bad-ink)]">{error}</div>}
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-[var(--k-mute)]">Tên hiển thị</span>
+              <input
+                type="text"
+                required
+                placeholder="OpenCode"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="ln-input h-8 text-xs"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[var(--k-mute)]">Lệnh CLI (không có khoảng trắng)</span>
+              <input
+                type="text"
+                required
+                placeholder="opencode"
+                value={form.bin}
+                onChange={(e) => setForm({ ...form, bin: e.target.value })}
+                className="ln-input ln-mono h-8 text-xs"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[var(--k-mute)]">Tham số ACP</span>
+              <input
+                type="text"
+                placeholder="acp"
+                value={form.argsText}
+                onChange={(e) => setForm({ ...form, argsText: e.target.value })}
+                className="ln-input ln-mono h-8 text-xs"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[var(--k-mute)]">Model mặc định (tuỳ chọn)</span>
+              <input
+                type="text"
+                placeholder="deepseek/deepseek-chat"
+                value={form.model}
+                onChange={(e) => setForm({ ...form, model: e.target.value })}
+                className="ln-input ln-mono h-8 text-xs"
+              />
+            </label>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button type="button" className="ln-btn sm ghost" onClick={() => setForm(null)}>
+              Huỷ
+            </button>
+            <button type="submit" className="ln-btn sm primary" disabled={saving}>
+              {saving ? "Đang lưu…" : "Lưu agent"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--k-mute)]">
+        <span>Mẫu nhanh:</span>
+        {ACP_PRESETS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            disabled={!live}
+            onClick={() => openPreset(p.form)}
+            className="cursor-pointer rounded-full border border-dashed border-[var(--k-line-2)] bg-[var(--k-bg)] px-2.5 py-1 text-xs text-[var(--k-ink)] hover:bg-[var(--k-hover)]"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type SettingsTab = "accounts" | "terminal" | "remote";
+
+const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
+  { id: "accounts", label: "Tài khoản & Hạn mức" },
+  { id: "terminal", label: "Terminal & Thông báo" },
+  { id: "remote", label: "Truy cập từ xa" },
+];
+
 export function LinearSettings() {
   const { quotas, connection, policyError, setStandby, setThreshold } = useLive();
   const [termPrefs, setTermPrefs] = useTerminalPrefs();
   const navigate = useNavigate();
   const hasAccounts = quotas.some((q) => q.account);
+  const [tab, setTab] = useState<SettingsTab>("accounts");
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(() =>
     typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
 
   return (
     <section className="ln-screen" data-testid="linear-settings">
-      <div className="ln-head">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="ln-title">Cài đặt Baton</h1>
-            {connection.kind === "live" && <span className="ln-badge good">Đồng bộ baton-policy.json</span>}
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5">
+        <div className="ln-head">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="ln-title">Cài đặt Baton</h1>
+              {connection.kind === "live" && <span className="ln-badge good">Đồng bộ baton-policy.json</span>}
+            </div>
+            <div className="ln-sub mt-0.5">
+              Quản lý tài khoản, hạn mức, agent mở ACP, terminal và truy cập từ xa
+            </div>
           </div>
-          <div className="ln-sub mt-0.5">
-            Quản lý tài khoản, hạn mức, terminal và truy cập từ xa
+          <div className="ln-head-actions ln-hide-mob">
+            <button type="button" className="ln-btn ghost" onClick={() => navigate("/")}>
+              ← Về lưới phiên
+            </button>
           </div>
         </div>
-        <div className="ln-head-actions ln-hide-mob">
-          <button type="button" className="ln-btn ghost" onClick={() => navigate("/")}>
-            ← Về lưới phiên
-          </button>
-        </div>
-      </div>
 
-      {policyError && <Banner tone="err">{policyError}</Banner>}
+        <nav
+          role="tablist"
+          aria-label="Mục cài đặt"
+          className="flex flex-wrap items-center gap-5 border-b border-[var(--k-line)]"
+        >
+          {SETTINGS_TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.id)}
+                className={`-mb-px cursor-pointer border-b-2 px-0.5 py-2.5 text-[13.5px] transition-colors ${
+                  active
+                    ? "border-[var(--k-blue-ink)] font-semibold text-[var(--k-ink-hi)]"
+                    : "border-transparent font-medium text-[var(--k-mute)] hover:text-[var(--k-ink)]"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div className="flex max-w-[980px] flex-col gap-5">
-        {/* 2. Accounts & Multi-account Quota Management */}
-        <div className="ln-card flex flex-col gap-3.5 p-4 md:p-5">
+        {policyError && <Banner tone="err">{policyError}</Banner>}
+
+        {tab === "accounts" && (
+          <div className="flex flex-col gap-5">
+            {/* Accounts & Multi-account Quota Management */}
+            <div className="ln-card flex flex-col gap-3.5 p-4 md:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="m-0 text-[15px] font-bold text-[var(--k-ink-hi)]">Tài khoản, Hạn mức &amp; Standby</h2>
@@ -102,10 +419,16 @@ export function LinearSettings() {
               })}
             </div>
           )}
-        </div>
+            </div>
 
-        {/* 3. Terminal Preferences */}
-        <div className="ln-card flex flex-col gap-4 p-4 md:p-5">
+            <AcpAgentsCard live={connection.kind === "live"} />
+          </div>
+        )}
+
+        {tab === "terminal" && (
+          <div className="flex flex-col gap-5">
+            {/* Terminal Preferences */}
+            <div className="ln-card flex flex-col gap-4 p-4 md:p-5">
           <h2 className="m-0 text-[15px] font-bold text-[var(--k-ink-hi)]">Terminal &amp; Đọc nhanh</h2>
 
           <div>
@@ -162,12 +485,10 @@ export function LinearSettings() {
               />
             </label>
           </div>
-        </div>
+            </div>
 
-        <RemoteAccessCard />
-
-        {/* 4. General Info & Windows Notifications */}
-        <div className="ln-card flex flex-col divide-y divide-[var(--k-line)] overflow-hidden text-[13px]">
+            {/* General Info & Notifications */}
+            <div className="ln-card flex flex-col divide-y divide-[var(--k-line)] overflow-hidden text-[13px]">
           <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
             <div>
               <div className="font-medium text-[var(--k-ink)]">Thông báo Windows khi hết quota</div>
@@ -206,7 +527,11 @@ export function LinearSettings() {
           <div className="px-4 py-3 text-xs text-[var(--k-mute)]">
             Baton bắt nguồn từ MulmoTerminal (MIT). Mã nguồn theo Apache-2.0, xem NOTICE.
           </div>
-        </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "remote" && <RemoteAccessCard />}
       </div>
     </section>
   );

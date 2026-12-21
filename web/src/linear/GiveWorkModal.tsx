@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { agents, type AgentId, type Session } from "../fixtures/data";
 import { accountName, blockOf, DEFAULT_ACCOUNT, loginsOf } from "../lib/accounts";
-import { ApiError, getBatonStatus, startSession } from "../lib/batonApi";
+import { ApiError, fetchAcpAgents, getBatonStatus, startSession, type AcpAgentStatus } from "../lib/batonApi";
 import { dialogOptions } from "../lib/chatApi";
 import { IMAGE_NOTE } from "../lib/chatImages";
 import { detailPath } from "../lib/detailTabs";
@@ -45,7 +45,9 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
   const [target, setTarget] = useState(heads[0]?.id ?? "new");
   const [pick, setPick] = useState<HeadPick | null>();
   const [headOpts, setHeadOpts] = useState<HeadOption[]>([]);
-  const [agent, setAgent] = useState<AgentId>("claude");
+  const [agent, setAgent] = useState<string>("claude");
+  const [acpAgents, setAcpAgents] = useState<AcpAgentStatus[]>([]);
+  const customAcp = acpAgents.find((a) => a.id === agent) ?? null;
   const [model, setModel] = useState("");
   const [mode, setMode] = useState("auto");
   const [account, setAccount] = useState("");
@@ -62,7 +64,7 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
   const selectedPick = chosenNewAgent
     ? headOpts.find(o => o.agent === chosenNewAgent)?.pick ?? null
     : target === "new" ? (pick ?? null) : null;
-  const activeAgent = direct ? agent : head?.brain.agent ?? chosenNewAgent ?? pick?.agent;
+  const activeAgent = direct ? (customAcp ? undefined : (agent as AgentId)) : head?.brain.agent ?? chosenNewAgent ?? pick?.agent;
   const dialog = head && (head.brain.kind === "dialog" || head.brain.uid.startsWith("chat:"));
   const [choices, setChoices] = useState<string[]>([]);
   const live = connection.kind === "live";
@@ -70,13 +72,16 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
   const project = PROJECTS.find(p => p.cwd === cwd);
 
   useEffect(() => {
-    if (live) getBatonStatus().then(st => {
-      setPick(pickHead(st));
-      setHeadOpts(headOptions(st));
-    }, () => {
-      setPick(null);
-      setHeadOpts([]);
-    });
+    if (live) {
+      getBatonStatus().then(st => {
+        setPick(pickHead(st));
+        setHeadOpts(headOptions(st));
+      }, () => {
+        setPick(null);
+        setHeadOpts([]);
+      });
+      void fetchAcpAgents().then((list) => setAcpAgents(list.filter((a) => a.enabled)));
+    }
   }, [live]);
   useEffect(() => {
     setChoices([]);
@@ -132,12 +137,29 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
     const options = { mode, ...(model.trim() ? { model: model.trim() } : {}) };
     try {
       if (direct) {
-        const result = await startSession({
-          agent, cwd: cwd.trim() || SCRATCH_CWD, prompt: text.trim() + images, ...options,
-          ...(title.trim() ? { title: title.trim() } : {}), ...(account ? { account } : {}),
-          kind: terminal ? "terminal" : "dialog",
-        });
-        navigate(detailPath(result.kind === "dialog" ? "chat:" + result.sessionId : result.sessionId, "terminal"));
+        if (customAcp) {
+          const resp = await fetch("/api/chat/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              agent: customAcp.id,
+              cwd: cwd.trim() || SCRATCH_CWD,
+              prompt: text.trim() + images,
+              ...options,
+              ...(title.trim() ? { title: title.trim() } : {}),
+            }),
+          });
+          const data = (await resp.json()) as { sessionId?: string; error?: string };
+          if (!resp.ok || !data.sessionId) throw new Error(data.error || "Không mở được phiên ACP.");
+          navigate(detailPath("chat:" + data.sessionId, "terminal"));
+        } else {
+          const result = await startSession({
+            agent: agent as AgentId, cwd: cwd.trim() || SCRATCH_CWD, prompt: text.trim() + images, ...options,
+            ...(title.trim() ? { title: title.trim() } : {}), ...(account ? { account } : {}),
+            kind: terminal ? "terminal" : "dialog",
+          });
+          navigate(detailPath(result.kind === "dialog" ? "chat:" + result.sessionId : result.sessionId, "terminal"));
+        }
       } else {
         const line = jobLine(text, picked, false);
         if (head) {
@@ -188,8 +210,9 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
         </Menu>
         <label className="home-target">
           {activeAgent && <Mascot agent={activeAgent} status={head?.brain.status ?? "idle"} lead={!direct} size={20} />}
-          {direct ? <select aria-label="Agent" value={agent} onChange={e => { setAgent(e.target.value as AgentId); setAccount(""); resetOptions(); }}>
+          {direct ? <select aria-label="Agent" value={agent} onChange={e => { setAgent(e.target.value); setAccount(""); resetOptions(); }}>
             {LAUNCHERS.map(a => <option key={a} value={a}>{agents[a].name}</option>)}
+            {acpAgents.map(a => <option key={a.id} value={a.id} disabled={!a.installed}>{a.name} (ACP){!a.installed ? " - chưa cài" : ""}</option>)}
           </select> : <select aria-label="Đầu não" value={target} onChange={e => { setTarget(e.target.value); resetOptions(); }}>
             {heads.map(h => <option key={h.id} value={h.id}>{agents[h.brain.agent].name} - {h.title}</option>)}
             {target !== "new" && !target.startsWith("new:") && !head && <option disabled value={target}>Phiên đã đóng</option>}
@@ -207,7 +230,7 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
         {phone && <button type="button" className="home-destination" aria-label="Chọn đích giao việc"
           aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {activeAgent && <Mascot agent={activeAgent} status={head?.brain.status ?? "idle"} lead={!direct} size={20} />}
-          <span className="truncate">{direct ? agents[agent].name : "Đầu não"}</span>
+          <span className="truncate">{direct ? (customAcp ? customAcp.name : agents[agent as AgentId].name) : "Đầu não"}</span>
           <Glyph name={expanded ? "ChevronUp" : "ChevronDown"} />
         </button>}
         <textarea ref={input} rows={phone ? 1 : 2} aria-label="Mô tả việc" placeholder={phone ? "Giao việc..." : "Mô tả việc bạn muốn làm…"} value={text}
@@ -231,14 +254,14 @@ export function WorkComposer({ heads, onHead }: { heads: Head[]; onHead: (id: st
             <button type="button" onClick={() => navigate(detailPath(head.brain.uid, "terminal"))}>Mở Terminal</button>
           </Menu> :
             <select aria-label="Model" value={model} onChange={e => setModel(e.target.value)}>
-              <option value="">{dialog && !choices.length ? head.brain.model || "Model" : "Model"}</option>
-              {(dialog ? choices : activeAgent && activeAgent !== "shell" ? models[activeAgent] : []).map(m => <option key={m}>{m}</option>)}
+              <option value="">{dialog && !choices.length ? head.brain.model || "Model" : customAcp?.model || "Model"}</option>
+              {(dialog ? choices : customAcp?.model ? [customAcp.model] : activeAgent && activeAgent !== "shell" ? models[activeAgent] : []).map(m => <option key={m}>{m}</option>)}
             </select>}
           <Menu label="Tuỳ chọn khác" icon={<Glyph name="Ellipsis" />}>
             {direct ? <>
               <label>Tài khoản<select value={account} onChange={e => setAccount(e.target.value)}>
                 <option value="">Tự chọn</option>
-                {loginsOf(quotas, agent).map(q => <option key={q.accountId} disabled={!!blockOf(q)} value={q.accountId ?? DEFAULT_ACCOUNT}>{accountName(q)}</option>)}
+                {!customAcp && loginsOf(quotas, agent as AgentId).map(q => <option key={q.accountId} disabled={!!blockOf(q)} value={q.accountId ?? DEFAULT_ACCOUNT}>{accountName(q)}</option>)}
               </select></label>
               <label>Tên phiên<input className="ln-input" onKeyDown={e => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {

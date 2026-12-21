@@ -5,7 +5,7 @@ import { usePersistedChoice } from "../lib/usePersistedChoice";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { agents, type Session } from "../fixtures/data";
 import { fullName } from "../lib/accounts";
-import { closeSession } from "../lib/batonApi";
+import { closeSession, fetchExternalHeads, focusExternalHeadWindow, type ExternalHeadInfo } from "../lib/batonApi";
 import { useLive } from "../lib/liveStore";
 import { sessionId } from "../lib/opener";
 import { sessionLabel } from "../lib/sessionLabel";
@@ -164,6 +164,42 @@ export function LinearSessions() {
   };
   const usageById = useSessionUsage(selected === "loose" ? filtered : [], connection.kind === "live");
   const rows = overviewRows(filtered, sorted, selected === "loose" ? [] : heads);
+  const [extHeads, setExtHeads] = useState<Record<string, ExternalHeadInfo>>({});
+  const [focusNotes, setFocusNotes] = useState<Record<string, string>>({});
+  const hasExternalHead = rows.some((r) => !r.session && r.kind === "head");
+
+  useEffect(() => {
+    if (connection.kind !== "live" || !hasExternalHead) {
+      setExtHeads({});
+      return;
+    }
+    let alive = true;
+    const load = () => {
+      void fetchExternalHeads().then((heads) => {
+        if (alive) setExtHeads(heads);
+      });
+    };
+    load();
+    const timer = window.setInterval(load, 6000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [connection.kind, hasExternalHead]);
+
+  const openExternalWindow = useCallback(async (id: string, info: ExternalHeadInfo, title: string) => {
+    const res = await focusExternalHeadWindow({ agent: info.agent, profileName: info.profileName, title });
+    if (!res.ok) {
+      setFocusNotes((prev) => ({ ...prev, [id]: res.reason || "Cửa sổ đang đóng" }));
+      window.setTimeout(() => {
+        setFocusNotes((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }, 3500);
+    }
+  }, []);
   const visibleIds = rows.flatMap(row => row.session ? [row.session.uid] : []);
   const reviewCount = sorted.filter((s) => s.status === "review").length;
   const quotaSessions = useMemo(() => sorted.filter((s) => s.status === "quota"), [sorted]);
@@ -527,7 +563,41 @@ export function LinearSessions() {
                   <span className="home-name truncate">{s && pinnedOrder.includes(s.uid) && <Glyph name="Pin" />}{task}</span>
                   {kind !== "child" && <span className="home-role">{lead ? "Nhạc trưởng" : "Phiên lẻ"}</span>}
                 </span>;
-                if (!s) return <div key={id} className="home-context" data-kind={kind}>{name}</div>;
+                if (!s) {
+                  const ext = lead ? extHeads[id] : undefined;
+                  if (!ext) return <div key={id} className="home-context" data-kind={kind}>{name}</div>;
+                  const extCls = ext.state === "working" ? "info" : ext.state === "waiting" ? "warn" : "idle";
+                  const extLabel = ext.state === "working" ? "Đang chạy" : ext.state === "waiting" ? "Chờ bạn" : "Rảnh";
+                  const isAgy = ext.agent.toLowerCase().includes("antigravity") || ext.agent.toLowerCase().includes("agy");
+                  return (
+                    <div key={id} className="home-context ext-head" data-kind={kind}>
+                      <div className="home-ext-top">
+                        <div className="home-ext-left">
+                          {name}
+                          <span className={`home-ext-acc${isAgy ? " agy" : ""}`}>{ext.accountLabel}</span>
+                        </div>
+                        <div className="home-ext-right">
+                          <span className={`home-ext-state ${extCls}`}>
+                            <span className="home-ext-dot" aria-hidden="true" />
+                            {extLabel}
+                          </span>
+                          {focusNotes[id] && <span className="home-ext-note">{focusNotes[id]}</span>}
+                          {ext.canFocus && (
+                            <button
+                              type="button"
+                              className="home-ext-open"
+                              title={ext.windowTitle ? `Mở cửa sổ: ${ext.windowTitle}` : `Mở cửa sổ ${ext.accountLabel}`}
+                              onClick={() => void openExternalWindow(id, ext, task)}
+                            >
+                              Mở cửa sổ ↗
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {ext.lastLine && <div className="home-ext-last" title={ext.lastLine}>Tin cuối: {ext.lastLine}</div>}
+                    </div>
+                  );
+                }
                 const status = statusMeta(s);
                 return <div key={s.uid} className="home-row" data-kind={kind} data-drop={dragUid && dropUid === s.uid}
                   {...rowDrag(s.uid)} onContextMenu={e => openSessionMenu(e, s.uid)} onKeyDown={e => sessionKey(e, s.uid)}>

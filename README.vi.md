@@ -15,8 +15,9 @@ Mỗi tài khoản có hạn mức 5 giờ và hạn mức tuần riêng. Baton 
 ![Tổng quan Baton - tự chuyển việc từ Claude Code sang Codex khi chạm ngưỡng](baton-board.png)
 
 ## Tính năng
-- **Một bảng điều khiển nhiều agent:** hộp thoại hoặc terminal đầy đủ cho `claude`, `codex`, `agy` và `copilot`, chạy trong tmux nên đóng tab phiên vẫn còn.
-- **Chọn agent theo hạn mức:** đọc mức dùng 5 giờ và mức dùng tuần của từng agent, rồi chọn theo thứ tự bạn đặt cho từng vai (worker, kiểm, đầu não).
+- **Một bảng điều khiển nhiều agent:** hộp thoại hoặc terminal đầy đủ cho `claude`, `codex`, `agy`, `copilot` và mọi CLI mở hỗ trợ chuẩn **ACP** (như OpenCode cho DeepSeek, OpenRouter, Ollama hoặc Gemini CLI) thêm trực tiếp trong Cài đặt.
+- **Đầu não chạy ngoài Baton:** hiển thị trạng thái cục bộ, dòng tin cuối và nút nhảy nhanh tới cửa sổ app desktop (Linux X11 / macOS) cho các phiên Claude hoặc Antigravity ngoài đang điều phối worker trên bảng.
+- **Chọn agent theo hạn mức:** đọc mức dùng 5 giờ và mức dùng tuần của từng agent, rồi chọn theo thứ tự bạn đặt cho từng vai (worker, kiểm, đầu não). Agent mở ACP dùng theo API key nên không áp trần 5 giờ / 7 ngày.
 - **Tài khoản dùng hạn chế quota:** đặt trần cho một tài khoản. Baton ngừng mở việc mới trước khi chạm trần và dừng phiên đang chạy trước khi vượt trần.
 - **Đầu não và worker:** phiên đầu não lập kế hoạch và mở tối đa 4 phiên worker. Worker báo kết quả về qua hộp thư.
 - **Nghiệm thu:** mỗi phiên có thể kèm danh sách "xong khi" và file bằng chứng để Baton kiểm. Phiên kiểm độc lập phải dùng agent khác với agent của worker.

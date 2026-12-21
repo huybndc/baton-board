@@ -1010,3 +1010,91 @@ export async function summarizeSessionTimelinePoint(
     body: JSON.stringify({ refresh }),
   });
 }
+
+export interface ExternalHeadInfo {
+  sessionId: string;
+  agent: string;
+  accountLabel: string;
+  profileName: string | null;
+  state: "working" | "waiting" | "idle";
+  lastLine: string | null;
+  updatedAt_ms: number | null;
+  canFocus: boolean;
+  windowOpen: boolean;
+  windowTitle: string | null;
+}
+
+export async function fetchExternalHeads(): Promise<Record<string, ExternalHeadInfo>> {
+  const data = await fetchJsonOptional<{ heads: Record<string, ExternalHeadInfo> }>("/api/external-heads");
+  return data?.heads ?? {};
+}
+
+export async function focusExternalHeadWindow(
+  payload: { agent?: string; profileName?: string | null; title?: string | null },
+): Promise<{ ok: boolean; reason?: string; windowTitle?: string }> {
+  try {
+    return await fetchJson("/api/external-heads/focus", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return { ok: false, reason: "Không gọi được máy chủ" };
+  }
+}
+
+export interface AcpAgentStatus {
+  id: string;
+  name: string;
+  bin: string;
+  argv: string[];
+  model?: string | null;
+  enabled: boolean;
+  installed: boolean;
+  binPath: string | null;
+}
+
+export async function fetchAcpAgents(): Promise<AcpAgentStatus[]> {
+  const data = await fetchJsonOptional<{ agents: AcpAgentStatus[] }>("/api/acp-agents");
+  return data?.agents ?? [];
+}
+
+export async function saveAcpAgent(payload: {
+  id?: string;
+  name: string;
+  bin: string;
+  argv: string[];
+  model?: string | null;
+  enabled?: boolean;
+}): Promise<{ ok: true; agent: AcpAgentStatus } | { ok: false; error: string }> {
+  try {
+    return await fetchJson("/api/acp-agents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Không lưu được agent ACP." };
+  }
+}
+
+export async function deleteAcpAgent(id: string): Promise<boolean> {
+  try {
+    await fetchJson(`/api/acp-agents/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function probeAcpAgent(bin: string): Promise<{ installed: boolean; binPath: string | null }> {
+  try {
+    return await fetchJson("/api/acp-agents/probe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bin }),
+    });
+  } catch {
+    return { installed: false, binPath: null };
+  }
+}

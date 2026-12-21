@@ -132,8 +132,9 @@ export function resolveSessionModelEffort(
 ): { model: string | null; effort: Effort | null } {
   if (agent === "codex") return resolveCodexModelEffort(input);
   if (agent === "claude") {
+    const customEndpoint = Boolean(process.env.ANTHROPIC_BASE_URL);
     return {
-      model: input.model ?? (input.review ? CLAUDE_REVIEW_MODEL : CLAUDE_DEFAULT_MODEL),
+      model: input.model ?? (customEndpoint ? null : input.review ? CLAUDE_REVIEW_MODEL : CLAUDE_DEFAULT_MODEL),
       effort: input.effort ?? CLAUDE_DEFAULT_EFFORT,
     };
   }

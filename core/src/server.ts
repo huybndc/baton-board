@@ -7,6 +7,8 @@ import { ChangesError, sessionChanges, sessionFileDiff } from "./changes.ts";
 import { summarizeSessionChanges } from "./groqSummary.ts";
 import { captureTimelinePoint, getTimelinePoint, listTimelinePoints, observeSessionState, summarizeTimelinePoint } from "./timeline.ts";
 import { reportOwnerId } from "./reportOwner.ts";
+import { inspectExternalHeads, focusExternalHead } from "./externalHeads.ts";
+import { listAcpAgentsWithStatus, probeAcpBin, removeAcpAgent, upsertAcpAgent } from "./acpAgents.ts";
 // Baton core: the ~16 endpoints web/ uses, over tmux, and nothing else. No framework, no runtime
 // dependency: Node 24 (type stripping) and tmux are all it needs, on WSL or macOS alike.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs";
@@ -458,6 +460,45 @@ async function route(req: http.IncomingMessage, url: URL, conductor: Conductor, 
   }
   if (m === "GET" && p === "/api/sessions/unplaced") return { sessions: [] };
   if (m === "GET" && p === "/api/plans") return { plans: listPlans() };
+  if (m === "GET" && p === "/api/external-heads") {
+    const policy = loadPolicy();
+    const all = [...activeRows(Date.now(), { autoArchiveIdleMinutes: policy.autoArchiveIdleMinutes }), ...dialogRows()];
+    const internalIds = new Set(all.map((s) => s.id));
+    const refs = new Map<string, { sessionId: string; agent: string; name?: string | null }>();
+    for (const s of all) {
+      if ("archived" in s && s.archived) continue;
+      const ob = s.openedBy;
+      if (!ob?.sessionId || internalIds.has(ob.sessionId) || refs.has(ob.sessionId)) continue;
+      refs.set(ob.sessionId, { sessionId: ob.sessionId, agent: ob.agent, name: ob.name });
+    }
+    return { heads: inspectExternalHeads([...refs.values()]) as unknown as Json };
+  }
+  if (m === "POST" && p === "/api/external-heads/focus") {
+    const body = await readBody(req);
+    const agent = typeof body.agent === "string" ? body.agent : undefined;
+    const profileName = typeof body.profileName === "string" ? body.profileName : undefined;
+    const title = typeof body.title === "string" ? body.title : undefined;
+    return focusExternalHead({ agent, profileName, title }) as unknown as Json;
+  }
+  if (m === "GET" && p === "/api/acp-agents") {
+    return { agents: listAcpAgentsWithStatus() as unknown as Json };
+  }
+  if (m === "POST" && p === "/api/acp-agents") {
+    const body = await readBody(req);
+    const res = upsertAcpAgent(body as Record<string, unknown>);
+    if (!res.ok) throw new HttpError(400, res.error);
+    return { ok: true, agent: res.entry as unknown as Json };
+  }
+  if (m === "POST" && p === "/api/acp-agents/probe") {
+    const body = await readBody(req);
+    const bin = typeof body.bin === "string" ? body.bin : "";
+    return probeAcpBin(bin) as unknown as Json;
+  }
+  if (m === "DELETE" && (hit = /^\/api\/acp-agents\/([^/]+)$/.exec(p))) {
+    const id = decodeURIComponent(hit[1]);
+    if (!removeAcpAgent(id)) throw new HttpError(404, "Không tìm thấy agent ACP.");
+    return { ok: true, id };
+  }
   if (m === "GET" && p === "/api/conductor") {
     const graph = readHierarchy(), transfers = headTransfers();
     return { boards: conductor.list().map(board => ({ ...board, ownerHead: reportOwnerId(board.head, graph, transfers) })) as unknown as Json };

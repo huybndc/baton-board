@@ -15,8 +15,9 @@ Every account has its own 5-hour and weekly quota. Baton does the three steps th
 ![Baton overview - quota hand-off from Claude Code to Codex](baton-board.png)
 
 ## Features
-- **One board for many agents:** chat dialogs or full terminals for `claude`, `codex`, `agy` and `copilot`, all in tmux, so sessions survive a closed tab.
-- **Quota-aware picking:** reads each agent's 5-hour and weekly usage and picks by an order you set per role (worker, review, head).
+- **One board for many agents:** chat dialogs or full terminals for `claude`, `codex`, `agy`, `copilot`, plus any open **ACP** CLI (such as OpenCode for DeepSeek, OpenRouter, Ollama, or Gemini CLI) added from Settings.
+- **External desktop heads:** shows live local status, last message snippet, and one-click window focus (Linux X11 / macOS) for external Claude or Antigravity sessions coordinating workers on the board.
+- **Quota-aware picking:** reads each agent's 5-hour and weekly usage and picks by an order you set per role (worker, review, head). Custom ACP agents run via your own API keys without 5-hour/weekly ceilings.
 - **Quota-limited accounts:** give an account a ceiling. Baton stops opening work on it below the ceiling and stops running sessions before it is passed.
 - **Head and workers:** a head session plans a job and opens up to 4 worker sessions. Workers report back through a mailbox.
 - **Acceptance checks:** each session can carry "done when" items and evidence files. Baton verifies them, and an independent review must come from a different agent than the worker's.

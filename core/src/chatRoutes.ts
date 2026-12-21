@@ -8,6 +8,7 @@ import path from "node:path";
 import { chatDir, readChatLog, type ChatState, type Stamped } from "./chat.ts";
 import { supportedTurn, type TurnSettings } from "./dialogModels.ts";
 import { DRIVERS, type Driver } from "./drivers.ts";
+import { acpDriverFor, findAcpAgent } from "./acpAgents.ts";
 import { AGY_DEFAULT_MODEL, CLAUDE_DEFAULT_EFFORT, CLAUDE_DEFAULT_MODEL, CLAUDE_REVIEW_MODEL, CODEX_DEFAULT_EFFORT, CODEX_DEFAULT_MODEL, COPILOT_DIALOG_DEFAULT_MODEL, isAgent, isCopilotFusionModel, isEffort, type Effort } from "./agents.ts";
 import { importTerminal, transcriptOffset } from "./terminalTurns.ts";
 import { runningPane } from "./tmux.ts";
@@ -146,13 +147,17 @@ function session(id: string): Driver {
   const meta = readChatMeta(id);
   if (!meta) throw new ChatHttpError(404, "no such chat");
   const agent = meta.agent ?? "claude";
-  const make = DRIVERS[agent];
+  const make = DRIVERS[agent] ?? acpDriverFor(agent);
   if (!make) throw new ChatHttpError(400, `no chat driver for ${agent}`);
-  if (!isAgent(agent)) throw new ChatHttpError(400, "unsupported agent");
-  const login: Login = { agent, home: meta.home ?? null, accountId: meta.account ?? null, label: agent,
-    key: meta.account ? agent + ":" + meta.account : agent, quotaLimited: meta.guarded ?? false };
-  const requireResume = agent === "copilot" && Object.values(readMeta()).some(r => r.dialog?.id === id && r.agent === agent);
-  s = make({ id, requireResume, nativeAfter: meta.nativeAfter, nativeId: meta.nativeId, cwd: meta.cwd, model: meta.model, effort: meta.effort, mode: runMode(meta), env: { ...loginEnv(login), BATON_SESSION_ID: id }, args: loginArgs(login), mcp: meta.mcp, login });
+  const quotaKey = isAgent(agent) ? (meta.account ? agent + ":" + meta.account : agent) : null;
+  if (isAgent(agent)) {
+    const login: Login = { agent, home: meta.home ?? null, accountId: meta.account ?? null, label: agent,
+      key: quotaKey!, quotaLimited: meta.guarded ?? false };
+    const requireResume = agent === "copilot" && Object.values(readMeta()).some(r => r.dialog?.id === id && r.agent === agent);
+    s = make({ id, requireResume, nativeAfter: meta.nativeAfter, nativeId: meta.nativeId, cwd: meta.cwd, model: meta.model, effort: meta.effort, mode: runMode(meta), env: { ...loginEnv(login), BATON_SESSION_ID: id }, args: loginArgs(login), mcp: meta.mcp, login });
+  } else {
+    s = make({ id, cwd: meta.cwd, model: meta.model, effort: meta.effort, mode: runMode(meta), env: { BATON_SESSION_ID: id } });
+  }
   live.set(id, s);
   const driver = s;
   s.subscribe(e => {
@@ -162,7 +167,7 @@ function session(id: string): Driver {
     if (e.t === "user" || (e.t === "init" && driver.state === "idle" && agent === "claude")) captureTurn(driver.cwd, id);
     heartbeat.set(driver, e.at);
     if (stalled.delete(driver)) boardChanged("chats");
-    if (recordChatLimit(login.key, id, e)) {
+    if (quotaKey && recordChatLimit(quotaKey, id, e)) {
       boardChanged("chats", "quota");
       const current = readChatMeta(id);
       if (current && !current.quotaAt) writeFileSync(metaFile(id), JSON.stringify({...current, quotaAt:e.at}));
@@ -456,18 +461,30 @@ export function chatRoute(m: string, p: string, b: Record<string, unknown>): unk
     if (!existsSync(cwd) || !statSync(cwd).isDirectory()) throw new ChatHttpError(400, "cwd is not an existing directory");
     const account = typeof b.account === "string" && b.account ? b.account : null;
     const agent = typeof b.agent === "string" ? b.agent : "claude";
-    if (!isAgent(agent) || !DRIVERS[agent]) throw new ChatHttpError(400, `no chat driver for ${String(b.agent)}`);
-    const namedAccount = b.agent === agent && account !== null && !b.autoPick;
-    const pick = pickLogin(agent, account, loadPolicy(), new Date(), namedAccount, true);
-    if (!pick.ok) throw new ChatHttpError(pick.status, pick.error);
-    const model = typeof b.model === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(b.model) ? b.model : null;
-    const effort = isEffort(b.effort) ? b.effort : undefined;
-    const defaults = dialogDefaults(agent, model, effort, b.role);
+    const customAcp = !isAgent(agent) ? findAcpAgent(agent) : null;
+    if (isAgent(agent)) {
+      if (!DRIVERS[agent]) throw new ChatHttpError(400, `no chat driver for ${String(b.agent)}`);
+      const namedAccount = b.agent === agent && account !== null && !b.autoPick;
+      const pick = pickLogin(agent, account, loadPolicy(), new Date(), namedAccount, true);
+      if (!pick.ok) throw new ChatHttpError(pick.status, pick.error);
+      const model = typeof b.model === "string" && /^[A-Za-z0-9._:/-]{1,120}$/.test(b.model) ? b.model : null;
+      const effort = isEffort(b.effort) ? b.effort : undefined;
+      const defaults = dialogDefaults(agent, model, effort, b.role);
+      const mode = chatMode(b.mode);
+      const openedBy = cleanOpenedBy(b.openedBy) ?? null;
+      const level = b.role === "head" ? 1 : levelOf(openedBy, readHierarchy());
+      if (level > MAX_LEVEL) throw new ChatHttpError(409, "tối đa 3 cấp");
+      const meta: ChatMeta = { namedAccount, guarded: guardedClaude(pick.login), level, role: b.role === "head" || b.role === "review" ? b.role : undefined, openedBy, id: randomUUID(), agent, cwd, ...defaults, mode, modeV: 2, title: typeof b.title === "string" ? b.title.slice(0, 120) : null, account: pick.login.accountId, home: pick.login.home, createdAt: Date.now() };
+      launch(meta, typeof b.prompt === "string" ? b.prompt : "");
+      return { ok: true, kind: "dialog", sessionId: meta.id, level };
+    }
+    if (!customAcp || !customAcp.enabled) throw new ChatHttpError(400, `no chat driver for ${String(b.agent)}`);
+    const model = typeof b.model === "string" && /^[A-Za-z0-9._:/-]{1,120}$/.test(b.model) ? b.model : customAcp.model ?? null;
     const mode = chatMode(b.mode);
     const openedBy = cleanOpenedBy(b.openedBy) ?? null;
     const level = b.role === "head" ? 1 : levelOf(openedBy, readHierarchy());
     if (level > MAX_LEVEL) throw new ChatHttpError(409, "tối đa 3 cấp");
-    const meta: ChatMeta = { namedAccount, guarded: guardedClaude(pick.login), level, role: b.role === "head" || b.role === "review" ? b.role : undefined, openedBy, id: randomUUID(), agent, cwd, ...defaults, mode, modeV: 2, title: typeof b.title === "string" ? b.title.slice(0, 120) : null, account: pick.login.accountId, home: pick.login.home, createdAt: Date.now() };
+    const meta: ChatMeta = { level, role: b.role === "head" || b.role === "review" ? b.role : undefined, openedBy, id: randomUUID(), agent, cwd, model, mode, modeV: 2, title: typeof b.title === "string" ? b.title.slice(0, 120) : null, account: null, home: null, createdAt: Date.now() };
     launch(meta, typeof b.prompt === "string" ? b.prompt : "");
     return { ok: true, kind: "dialog", sessionId: meta.id, level };
   }
